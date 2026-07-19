@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vitals — Teladoc vs Hims &amp; Hers · Financial Intelligence Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300;6..72,400;6..72,500;6..72,600&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0E1113; --bg-2:#14181c; --panel:#15191C; --panel-2:#1A1F23; --panel-3:#20262B;
+  --line:#282F35; --line-soft:#20262B;
+  --ink:#EAEDEF; --ink-2:#AEB7BD; --ink-3:#7C858B; --ink-4:#586066;
+  --tdoc:#6E93B5; --tdoc-soft:rgba(110,147,181,.14); --tdoc-line:rgba(110,147,181,.5);
+  --hims:#5FB08C; --hims-soft:rgba(95,176,140,.14); --hims-line:rgba(95,176,140,.5);
+  --pos:#5FB08C; --neg:#C9756F; --warn:#C9A15B; --info:#6E93B5;
+  --emerald:#5FB08C; --gold:#C9A15B;
+  --shadow:0 1px 0 rgba(255,255,255,.02) inset, 0 18px 40px -24px rgba(0,0,0,.7);
+  --radius:14px; --radius-s:10px;
+  --serif:"Newsreader",Georgia,serif; --sans:"Inter",system-ui,sans-serif; --mono:"IBM Plex Mono",monospace;
+}
+:root[data-theme="light"]{
+  --bg:#F4F5F4; --bg-2:#ECEEED; --panel:#FFFFFF; --panel-2:#FBFBFA; --panel-3:#F3F4F3;
+  --line:#E2E5E4; --line-soft:#ECEEED;
+  --ink:#1A1F22; --ink-2:#4C555A; --ink-3:#79828A; --ink-4:#9AA2A8;
+  --tdoc:#446F98; --tdoc-soft:rgba(68,111,152,.10); --tdoc-line:rgba(68,111,152,.5);
+  --hims:#2E8C63; --hims-soft:rgba(46,140,99,.10); --hims-line:rgba(46,140,99,.5);
+  --pos:#2E8C63; --neg:#B4544E; --warn:#A87C2E; --info:#446F98;
+  --emerald:#2E8C63; --gold:#A87C2E;
+  --shadow:0 1px 2px rgba(20,25,28,.04), 0 18px 40px -30px rgba(20,25,28,.25);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(1100px 620px at 82% -8%,rgba(95,176,140,.05),transparent 60%),radial-gradient(900px 560px at 6% 4%,rgba(110,147,181,.05),transparent 60%);}
+:root[data-theme="light"] body::before{background:radial-gradient(1100px 620px at 82% -8%,rgba(46,140,99,.05),transparent 60%),radial-gradient(900px 560px at 6% 4%,rgba(68,111,152,.05),transparent 60%);}
+h1,h2,h3,h4{font-family:var(--serif);font-weight:400;letter-spacing:-.01em;line-height:1.15}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+a{color:inherit}
+::selection{background:rgba(95,176,140,.25)}
+button{font-family:inherit;cursor:pointer;color:inherit;background:none;border:none}
+
+/* ---------- Layout shell ---------- */
+.app{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:0 26px 120px}
+.topbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:20px;
+  padding:16px 0 14px;margin-bottom:4px;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  background:linear-gradient(var(--bg) 62%,transparent);border-bottom:1px solid var(--line-soft)}
+.brand{display:flex;align-items:center;gap:12px;flex:0 0 auto}
+.brand .pulse{width:26px;height:26px;flex:0 0 auto}
+.brand .name{font-family:var(--serif);font-size:20px;letter-spacing:.02em}
+.brand .name b{font-weight:600}
+.brand .sub{font-family:var(--mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-3);margin-top:1px}
+.topbar .spacer{flex:1}
+.tickerchip{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11.5px;color:var(--ink-2);
+  padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.tickerchip .dot{width:7px;height:7px;border-radius:50%}
+.tickerchip.t .dot{background:var(--tdoc)} .tickerchip.h .dot{background:var(--hims)}
+.tickerchip .chg.up{color:var(--pos)} .tickerchip .chg.dn{color:var(--neg)}
+.iconbtn{width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:var(--panel);
+  display:grid;place-items:center;color:var(--ink-2);transition:.2s}
+.iconbtn:hover{color:var(--ink);border-color:var(--ink-4)}
+
+/* ---------- Nav ---------- */
+nav.tabs{position:sticky;top:63px;z-index:55;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;
+  padding:9px 0;margin-bottom:26px;background:linear-gradient(var(--bg) 70%,transparent);border-bottom:1px solid var(--line-soft)}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{white-space:nowrap;font-size:12.5px;letter-spacing:.01em;color:var(--ink-3);
+  padding:8px 13px;border-radius:8px;display:flex;align-items:center;gap:7px;transition:.18s;font-weight:500}
+nav.tabs button .n{font-family:var(--mono);font-size:10px;color:var(--ink-4)}
+nav.tabs button:hover{color:var(--ink-2);background:var(--panel)}
+nav.tabs button.active{color:var(--ink);background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--line)}
+nav.tabs button.active .n{color:var(--emerald)}
+
+/* ---------- Panels & primitives ---------- */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.pad{padding:22px 24px}
+.grid{display:grid;gap:16px}
+.eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-3)}
+.sec-title{font-size:29px;margin:2px 0 6px;letter-spacing:-.02em}
+.sec-intro{color:var(--ink-2);max-width:70ch;font-size:14.5px}
+.view{display:none;animation:rise .5s cubic-bezier(.22,.8,.3,1)}
+.view.active{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.viewhead{margin-bottom:22px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;
+  padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2);background:var(--panel-2)}
+.chip.pos{color:var(--pos);border-color:rgba(95,176,140,.35)}
+.chip.neg{color:var(--neg);border-color:rgba(201,117,111,.35)}
+.chip.warn{color:var(--warn);border-color:rgba(201,161,91,.35)}
+.tag-t{color:var(--tdoc)} .tag-h{color:var(--hims)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);font-family:var(--mono)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:11px;height:3px;border-radius:2px;display:inline-block}
+.muted{color:var(--ink-3)} .small{font-size:12.5px}
+.src{font-family:var(--mono);font-size:10.5px;color:var(--ink-4);letter-spacing:.02em;margin-top:10px;display:flex;align-items:flex-start;gap:6px}
+.src svg{flex:0 0 auto;margin-top:1px;opacity:.7}
+.na{color:var(--ink-4);font-style:italic}
+.divider{height:1px;background:var(--line-soft);margin:20px 0}
+.tip{position:relative;border-bottom:1px dotted var(--ink-4);cursor:help}
+.tip .tipbox{position:absolute;bottom:135%;left:50%;transform:translateX(-50%) translateY(4px);
+  width:250px;background:var(--panel-3);border:1px solid var(--line);border-radius:10px;padding:11px 13px;
+  font-size:12px;line-height:1.5;color:var(--ink-2);font-family:var(--sans);letter-spacing:0;
+  opacity:0;visibility:hidden;transition:.18s;z-index:40;box-shadow:0 16px 34px -18px rgba(0,0,0,.8);text-align:left}
+.tip:hover .tipbox{opacity:1;visibility:visible;transform:translateX(-50%)}
+.tip .tipbox b{color:var(--ink);font-weight:600}
+canvas{max-width:100%}
+
+/* ---------- Home hero ---------- */
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;margin-bottom:16px}
+.hero-lead{padding:30px 30px 26px;position:relative;overflow:hidden}
+.hero-lead .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--emerald)}
+.hero-lead h1{font-size:40px;line-height:1.08;margin:14px 0 14px;letter-spacing:-.025em}
+.hero-lead h1 .t{color:var(--tdoc)} .hero-lead h1 .h{color:var(--hims)}
+.hero-lead p{color:var(--ink-2);max-width:52ch;font-size:14.5px}
+.verdictbar{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.vpill{flex:1;min-width:150px;border:1px solid var(--line);border-radius:12px;padding:13px 15px;background:var(--panel-2)}
+.vpill .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.vpill .val{font-family:var(--serif);font-size:19px;margin-top:5px}
+.vpill.win-h{box-shadow:inset 0 0 0 1px var(--hims-line)} .vpill.win-t{box-shadow:inset 0 0 0 1px var(--tdoc-line)}
+.hero-chart{padding:20px 22px 16px;display:flex;flex-direction:column}
+.hero-chart .ct{font-size:16px;margin-bottom:2px}
+.hero-chart .cs{font-size:12px;color:var(--ink-3);margin-bottom:8px}
+.hero-chart .cwrap{flex:1;min-height:230px;position:relative}
+
+/* KPI strip */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.kpi{padding:18px 18px 16px;position:relative}
+.kpi .k-lbl{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);display:flex;align-items:center;gap:6px}
+.kpi .k-val{font-family:var(--serif);font-size:30px;margin:8px 0 2px;letter-spacing:-.02em}
+.kpi .k-sub{font-size:12px;color:var(--ink-2)}
+.kpi .spark{position:absolute;right:14px;top:16px;width:64px;height:26px;opacity:.85}
+.kpi.tdoc .k-val{color:var(--tdoc)} .kpi.hims .k-val{color:var(--hims)}
+
+/* comparison cards */
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cocard{padding:24px 24px 20px;position:relative;overflow:hidden;transition:.25s}
+.cocard:hover{transform:translateY(-2px)}
+.cocard .glow{position:absolute;inset:0;opacity:.5;pointer-events:none}
+.cocard.t .glow{background:radial-gradient(340px 150px at 88% -20%,var(--tdoc-soft),transparent)}
+.cocard.h .glow{background:radial-gradient(340px 150px at 88% -20%,var(--hims-soft),transparent)}
+.cohead{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative}
+.coname{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-family:var(--serif);font-size:20px;border:1px solid var(--line)}
+.logo.t{background:var(--tdoc-soft);color:var(--tdoc)} .logo.h{background:var(--hims-soft);color:var(--hims)}
+.coname .nm{font-family:var(--serif);font-size:19px} .coname .tk{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+.metricrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px;margin-top:20px;border-top:1px solid var(--line-soft);padding-top:16px}
+.metricrow .m .mv{font-family:var(--mono);font-size:17px} .metricrow .m .ml{font-size:10.5px;color:var(--ink-3);font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+
+/* timeline */
+.tline{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:10px;position:relative}
+.tline::before{content:"";position:absolute;top:19px;left:6%;right:6%;height:1px;background:var(--line)}
+.tnode{text-align:center;padding:0 8px;position:relative}
+.tnode .dot{width:14px;height:14px;border-radius:50%;background:var(--panel);border:2px solid var(--emerald);margin:12px auto 14px;position:relative;z-index:2;transition:.2s}
+.tnode:hover .dot{transform:scale(1.35);box-shadow:0 0 0 5px var(--hims-soft)}
+.tnode .ph{font-family:var(--serif);font-size:15px} .tnode .pd{font-size:11.5px;color:var(--ink-3);margin-top:3px}
+
+/* ---------- Tables ---------- */
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table.fin{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+table.fin th,table.fin td{padding:10px 14px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line-soft)}
+table.fin th{color:var(--ink-3);font-weight:500;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;position:sticky;top:0;background:var(--panel);z-index:2}
+table.fin td:first-child,table.fin th:first-child{text-align:left;font-family:var(--sans);position:sticky;left:0;background:var(--panel);z-index:1;min-width:210px}
+table.fin tr:hover td{background:var(--panel-2)}
+table.fin tr.grp td{color:var(--ink);font-family:var(--sans);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:var(--panel-2);color:var(--ink-3)}
+table.fin td.pos{color:var(--pos)} table.fin td.neg{color:var(--neg)}
+table.fin .bar{position:relative}
+table.fin .bar i{position:absolute;left:0;bottom:2px;height:2px;background:var(--emerald);opacity:.4;border-radius:2px}
+
+/* segmented controls */
+.seg{display:inline-flex;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{font-size:12px;padding:6px 13px;border-radius:7px;color:var(--ink-3);font-weight:500;font-family:var(--sans);transition:.15s}
+.seg button.active{background:var(--panel-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.toolbar .lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-4)}
+
+/* ratio cards */
+.rgrid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+.ratiocard{padding:20px 22px}
+.ratiocard h4{font-size:17px;display:flex;align-items:center;justify-content:space-between}
+.ratiocard .verdict{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:6px;letter-spacing:.05em}
+.rcwrap{height:150px;margin:14px 0 6px;position:relative}
+.interp{font-size:13px;color:var(--ink-2);border-left:2px solid var(--emerald);padding-left:12px;margin-top:8px}
+.subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.subtabs button{font-size:12px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);color:var(--ink-3);background:var(--panel);font-weight:500;transition:.15s}
+.subtabs button.active{color:var(--ink);border-color:var(--ink-4);background:var(--panel-2)}
+
+/* two-col generic */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+
+/* AFIF */
+.afif-head{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+.pillarcard{padding:22px 24px}
+.pillarcard .ph{display:flex;align-items:center;gap:10px;font-size:19px;font-family:var(--serif)}
+.pillarcard .pdesc{color:var(--ink-2);font-size:13px;margin:8px 0 16px}
+.wrow{display:flex;align-items:center;gap:12px;margin:9px 0}
+.wrow .wn{font-size:12.5px;flex:0 0 148px;color:var(--ink-2)}
+.wrow .wbar{flex:1;height:7px;background:var(--panel-3);border-radius:4px;overflow:hidden}
+.wrow .wbar i{display:block;height:100%;border-radius:4px;transition:width 1s cubic-bezier(.22,.8,.3,1)}
+.wrow .wv{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);flex:0 0 34px;text-align:right}
+.compbar{display:flex;gap:2px;margin-top:5px}
+
+/* market sensitivity */
+.heat{display:grid;grid-template-columns:1.6fr repeat(2,1fr);gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:12.5px}
+.heat > div{padding:11px 14px;border-bottom:1px solid var(--line-soft);border-right:1px solid var(--line-soft)}
+.heat .hh{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);background:var(--panel-2)}
+.heat .rl{color:var(--ink-2);font-family:var(--sans)}
+.heat .cell{text-align:center;font-family:var(--mono);font-weight:600;color:#0E1113;cursor:default;position:relative;transition:.15s}
+:root[data-theme="light"] .heat .cell{color:#fff}
+.heat .cell:hover{filter:brightness(1.08)}
+.factorcard{padding:18px 20px;border-left:3px solid var(--line)}
+.factorcard.sev-high{border-left-color:var(--neg)} .factorcard.sev-med{border-left-color:var(--warn)} .factorcard.sev-low{border-left-color:var(--pos)}
+.factorcard h4{font-size:16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.factorcard .grid2{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-top:12px;font-size:12.5px}
+.factorcard .grid2 dt{color:var(--ink-4);font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding-top:2px}
+.factorcard .grid2 dd{color:var(--ink-2)}
+.sevdot{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:.05em}
+.sevdot i{width:8px;height:8px;border-radius:50%}
+
+/* scoring calculator */
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.slider-row{margin:16px 0}
+.slider-row .sh{display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px}
+.slider-row .sh b{font-family:var(--mono);color:var(--emerald)}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;border-radius:3px;background:var(--panel-3);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:var(--ink);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--line);cursor:pointer;transition:.15s}
+input[type=range]::-webkit-slider-thumb:hover{background:var(--emerald)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--ink);border:3px solid var(--panel);cursor:pointer}
+.scoreface{display:flex;align-items:center;gap:22px;justify-content:center;padding:8px 0}
+.scoredonut{position:relative;width:150px;height:150px}
+.scoredonut .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.scoredonut .mid .n{font-family:var(--serif);font-size:34px;line-height:1}
+.scoredonut .mid .l{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+
+/* scenario lab */
+.scen-tabs{display:flex;gap:8px;margin-bottom:16px}
+.scen-tabs button{flex:1;padding:14px 16px;border:1px solid var(--line);border-radius:12px;text-align:left;background:var(--panel);transition:.18s}
+.scen-tabs button.active{background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--ink-4)}
+.scen-tabs button .st{font-family:var(--serif);font-size:16px} .scen-tabs button .sd{font-size:11.5px;color:var(--ink-3);margin-top:2px}
+.scen-tabs button.active.down{box-shadow:inset 0 0 0 1px var(--neg)}
+.scen-tabs button.active.up{box-shadow:inset 0 0 0 1px var(--pos)}
+.outcome{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.ocol{padding:18px 20px}
+.ocol .orow{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line-soft);font-size:13px}
+.ocol .orow:last-child{border:none}
+.ocol .orow .ov{font-family:var(--mono)}
+.survbadge{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:8px;font-size:12px;font-family:var(--mono);margin-top:6px}
+
+/* SWOT */
+.swot{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.swot .q{padding:16px 18px;border-radius:12px;border:1px solid var(--line)}
+.swot .q h5{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:9px;color:var(--ink-3)}
+.swot .q.s{background:linear-gradient(var(--hims-soft),transparent)} .swot .q.w{background:linear-gradient(rgba(201,117,111,.08),transparent)}
+.swot .q.o{background:linear-gradient(var(--tdoc-soft),transparent)} .swot .q.tt{background:linear-gradient(rgba(201,161,91,.08),transparent)}
+.swot .q ul{list-style:none;font-size:12.5px;color:var(--ink-2)}
+.swot .q li{padding:3px 0 3px 14px;position:relative}
+.swot .q li::before{content:"—";position:absolute;left:0;color:var(--ink-4)}
+
+/* decision tree */
+.dtree{font-family:var(--sans)}
+.dnode{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;display:inline-block;max-width:520px}
+.dnode .dq{font-family:var(--serif);font-size:16px}
+.dbranch{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.dleaf{border-radius:12px;padding:14px 16px;border:1px solid var(--line)}
+.dleaf .dl{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.dleaf .da{font-family:var(--serif);font-size:16px;margin-top:5px}
+.dleaf.h{background:var(--hims-soft)} .dleaf.t{background:var(--tdoc-soft)}
+
+.footer{margin-top:40px;padding-top:24px;border-top:1px solid var(--line-soft);color:var(--ink-4);font-size:11.5px;font-family:var(--mono);line-height:1.9}
+.footer b{color:var(--ink-3)}
+
+@media (max-width:940px){
+  .hero,.kpis,.cmp,.rgrid,.two,.three,.afif-head,.calc,.outcome,.swot,.dbranch,.hero{grid-template-columns:1fr}
+  .kpis{grid-template-columns:1fr 1fr}
+  .hero-lead h1{font-size:32px} .sec-title{font-size:24px}
+  .app{padding:0 16px 90px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="brand">
+    <svg class="pulse" viewBox="0 0 40 40" fill="none"><path d="M2 21h8l3-11 5 20 4-13 3 6h10" stroke="var(--emerald)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div>
+      <div class="name"><b>Vitals</b> Intelligence</div>
+      <div class="sub">Financial Statement Analysis · TDOC × HIMS</div>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <div class="tickerchip t" title="Illustrative recent quote"><span class="dot"></span>TDOC <b class="mono">7.58</b><span class="chg dn mono">▼ market cap ≈ $1.3B</span></div>
+  <div class="tickerchip h"><span class="dot"></span>HIMS <b class="mono">33.68</b><span class="chg up mono">▲ market cap ≈ $6.2B</span></div>
+  <button class="iconbtn" id="themeBtn" title="Toggle light / dark">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
+  </button>
+  <button class="iconbtn" id="printBtn" title="Print / export to PDF">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 9V3h12v6M6 18H4v-5a2 2 0 012-2h12a2 2 0 012 2v5h-2M8 14h8v7H8z"/></svg>
+  </button>
+</header>
+
+<!-- NAV -->
+<nav class="tabs" id="nav"></nav>
+
+<!-- VIEWS mount here -->
+<main id="main"></main>
+
+<footer class="footer" id="foot"></footer>
+</div>
+<script>
+/* =====================================================================
+   VERIFIED DATA LAYER
+   All figures in US$ millions unless noted, fiscal years ending Dec 31.
+   Primary source: company 10-K / 10-Q filings (SEC EDGAR) as aggregated
+   by StockAnalysis.com (data provider: Fiscal.ai); FY2025 Teladoc income
+   statement cross-checked to the tdoc-20251231 10-K on SEC.gov.
+   Where a value is not disclosed in a comparable form it is marked null
+   and rendered as "Not Available".
+   ===================================================================== */
+const YRS=[2021,2022,2023,2024,2025];
+const D={
+ tdoc:{
+  name:"Teladoc Health",ticker:"NYSE: TDOC",mark:"T",
+  is:{
+   revenue:[2033,2407,2602,2570,2530],
+   grossProfit:[1382,1663,1842,1818,1758],
+   grossMargin:[68.0,69.1,70.8,70.8,69.5],
+   opIncome:[-266,-13653,-249,-1021,-263],
+   opMargin:[-13.1,-567.3,-9.6,-39.7,-10.4],
+   goodwillImpair:[0,13400,0,790,72],
+   netIncome:[-429,-13660,-220,-1001,-200],
+   netMargin:[-21.1,-567.5,-8.5,-39.0,-7.9],
+   eps:[-2.73,-84.60,-1.34,-5.87,-1.14],
+   sbc:[303,218,202,146,80],
+   interestExp:[81,22,22,24,20],
+   ebitda:[-46,-13385,100,-638,113]
+  },
+  bs:{
+   cash:[893,918,1124,1298,781],
+   stInv:[3,0,0,0,0],
+   ar:[169,211,217,214,193],
+   inventory:[73,56,30,38,38],
+   currentAssets:[1225,1315,1489,1664,1119],
+   ppe:[74,71,72,57,53],
+   goodwill:[14504,1073,1073,283,283],
+   intangibles:[1910,1837,1678,1431,1297],
+   totalAssets:[17735,4345,4392,3517,2858],
+   currentLiab:[331,400,421,942,405],
+   totalDebt:[91,1573,1582,1574,1029],
+   totalLiab:[463,2038,2066,2025,1473],
+   equity:[16046,2308,2326,1491,1386]
+  },
+  cf:{
+   cfo:[194,189,350,294,294],
+   cfi:[-73,-168,-156,-124,-266],
+   cff:[41,7,11,8,-552],
+   capex:[9,16,11,11,9],
+   fcf:[185,173,339,283,285],
+   da:[220,268,349,383,376]
+  }
+ },
+ hims:{
+  name:"Hims & Hers Health",ticker:"NYSE: HIMS",mark:"H",
+  is:{
+   revenue:[272,527,872,1477,2348],
+   revGrowth:[82.8,93.8,65.5,69.3,59.0],
+   grossProfit:[204,409,715,1173,1733],
+   grossMargin:[75.2,77.6,82.0,79.5,73.8],
+   opIncome:[-115,-69,-29,62,106],
+   opMargin:[-42.3,-13.0,-3.4,4.2,4.5],
+   netIncome:[-108,-66,-24,126,128],
+   netMargin:[-39.6,-12.5,-2.7,8.5,5.5],
+   eps:[-0.58,-0.32,-0.11,0.53,0.51],
+   sbc:[67,43,66,92,135],
+   interestExp:[0,0,0,0,15],
+   ebitda:[-111,-61,-20,79,160]
+  },
+  bs:{
+   cash:[72,47,97,221,229],
+   stInv:[175,133,124,80,349],
+   ltInv:[0,0,0,0,351],
+   ar:[null,null,null,null,null],
+   inventory:[14,22,22,64,80],
+   currentAssets:[270,217,265,396,768],
+   ppe:[5,16,46,93,449],
+   goodwill:[111,111,111,113,278],
+   intangibles:[26,22,19,43,196],
+   totalAssets:[421,366,441,708,2155],
+   currentLiab:[79,48,88,221,404],
+   totalDebt:[5,5,10,11,1121],
+   totalLiab:[86,55,97,231,1614],
+   equity:[335,312,344,477,541]
+  },
+  cf:{
+   cfo:[-34,-27,73,251,300],
+   cfi:[-156,35,-12,-19,-1025],
+   cff:[235,-33,-11,-108,730],
+   capex:[1,3,17,42,226],
+   fcf:[-35,-29,56,209,74],
+   da:[4,7,10,17,55]
+  }
+ }
+};
+window.D=D;window.YRS=YRS;
+</script>
+
+<script>
+/* ============ DERIVED METRICS (computed, never invented) ============ */
+const R=(a,b)=>a.map((v,i)=>(b[i]===0||b[i]==null||v==null)?null:v/b[i]);
+const PCT=(a,b)=>a.map((v,i)=>(b[i]===0||b[i]==null||v==null)?null:v/b[i]*100);
+function derive(c){
+  const {is,bs,cf}=c;
+  c.d={
+    currentRatio:R(bs.currentAssets,bs.currentLiab),
+    quickRatio:bs.currentAssets.map((ca,i)=>(ca-(bs.inventory[i]||0))/bs.currentLiab[i]),
+    cashRatio:bs.currentAssets.map((_,i)=>((bs.cash[i]+(bs.stInv?bs.stInv[i]:0)))/bs.currentLiab[i]),
+    debtToEquity:R(bs.totalDebt,bs.equity),
+    liabToAssets:R(bs.totalLiab,bs.totalAssets),
+    equityRatio:R(bs.equity,bs.totalAssets),
+    assetTurnover:R(is.revenue,bs.totalAssets),
+    roe:PCT(is.netIncome,bs.equity),
+    roa:PCT(is.netIncome,bs.totalAssets),
+    cfoMargin:PCT(cf.cfo,is.revenue),
+    fcfMargin:PCT(cf.fcf,is.revenue),
+    cfoToNI:is.netIncome.map((ni,i)=>cf.cfo[i]/ni),
+    invTurnover:R(is.revenue,bs.inventory)
+  };
+}
+derive(D.tdoc);derive(D.hims);
+
+/* ============ THEME-AWARE CHART DEFAULTS ============ */
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function chartTheme(){
+  Chart.defaults.font.family="'IBM Plex Mono',monospace";
+  Chart.defaults.font.size=10.5;
+  Chart.defaults.color=css('--ink-3');
+  Chart.defaults.borderColor=css('--line-soft');
+  Chart.defaults.plugins.legend.display=false;
+}
+const CH=[];
+function reg(c){CH.push(c);return c;}
+function destroyAll(){while(CH.length){const c=CH.pop();try{c.destroy();}catch(e){}}}
+function gridOpt(extra={}){return Object.assign({
+  responsive:true,maintainAspectRatio:false,
+  interaction:{mode:'index',intersect:false},
+  plugins:{legend:{display:false},tooltip:{
+    backgroundColor:css('--panel-3'),borderColor:css('--line'),borderWidth:1,
+    titleColor:css('--ink'),bodyColor:css('--ink-2'),padding:10,cornerRadius:8,
+    titleFont:{family:"'IBM Plex Mono'"},bodyFont:{family:"'IBM Plex Mono'"}}},
+  scales:{x:{grid:{display:false},ticks:{color:css('--ink-4')}},
+          y:{grid:{color:css('--line-soft')},ticks:{color:css('--ink-4')},border:{display:false}}}
+},extra);}
+const TC=()=>css('--tdoc'),HC=()=>css('--hims');
+function lineDS(label,data,color,fill){return{label,data,borderColor:color,backgroundColor:fill||'transparent',
+  borderWidth:2,tension:.32,pointRadius:2.5,pointHoverRadius:5,pointBackgroundColor:color,pointBorderWidth:0,fill:!!fill};}
+
+/* ============ FORMAT HELPERS ============ */
+const fmt=(v,d=0)=>v==null?'<span class="na">n/a</span>':(v<0?'−':'')+'$'+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
+const num=(v,d=2)=>v==null?'<span class="na">n/a</span>':(v<0?'−':'')+Math.abs(v).toFixed(d);
+const pct=(v,d=1)=>v==null?'<span class="na">n/a</span>':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d)+'%';
+const signClass=v=>v==null?'':v>0?'pos':v<0?'neg':'';
+
+/* ============ NAVIGATION ============ */
+const VIEWS=[
+ {id:'home',n:'01',label:'Overview'},
+ {id:'companies',n:'02',label:'Companies'},
+ {id:'explorer',n:'03',label:'Statement Explorer'},
+ {id:'ratios',n:'04',label:'Ratio Engine'},
+ {id:'afif',n:'05',label:'AFIF Framework'},
+ {id:'market',n:'06',label:'Market Sensitivity'},
+ {id:'scoring',n:'07',label:'Scoring Engine'},
+ {id:'trajectory',n:'08',label:'Trajectory'},
+ {id:'cashflow',n:'09',label:'Cash-Flow Intelligence'},
+ {id:'scenario',n:'10',label:'Scenario Lab'},
+ {id:'predictive',n:'11',label:'Predictive'},
+ {id:'strategic',n:'12',label:'Strategic'},
+ {id:'decision',n:'13',label:'Decision Centre'}
+];
+let CURRENT='home';
+function buildNav(){
+  const nav=document.getElementById('nav');
+  nav.innerHTML=VIEWS.map(v=>`<button data-v="${v.id}"><span class="n">${v.n}</span>${v.label}</button>`).join('');
+  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+}
+function go(id){
+  CURRENT=id;
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.v===id));
+  destroyAll();
+  const m=document.getElementById('main');
+  m.innerHTML=`<section class="view active">${RENDER[id]()}</section>`;
+  window.scrollTo({top:0,behavior:'instant'});
+  if(AFTER[id])requestAnimationFrame(()=>AFTER[id]());
+  countUp();
+}
+
+/* ============ small svg spark ============ */
+function spark(data,color){
+  const mn=Math.min(...data),mx=Math.max(...data),w=64,h=26,n=data.length;
+  const pts=data.map((v,i)=>`${(i/(n-1)*w).toFixed(1)},${(h-((v-mn)/((mx-mn)||1))*h).toFixed(1)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+/* small reusable helpers for view heads */
+function head(eyebrow,title,intro){return `<div class="viewhead"><div class="eyebrow">${eyebrow}</div><h2 class="sec-title">${title}</h2><p class="sec-intro">${intro}</p></div>`;}
+function srcline(t){return `<div class="src"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3v4a1 1 0 001 1h4"/><path d="M17 21H7a2 2 0 01-2-2V5a2 2 0 012-2h7l5 5v11a2 2 0 01-2 2z"/></svg><span>${t}</span></div>`;}
+
+const RENDER={},AFTER={};
+
+
+/* =================== 01 · OVERVIEW =================== */
+RENDER.home=()=>{
+ const t=D.tdoc,h=D.hims;
+ return `
+ <div class="hero">
+   <div class="panel hero-lead">
+     <div class="kicker">Trajectory over snapshot</div>
+     <h1>The incumbent has the scale.<br>The <span class="h">challenger</span> has the slope.</h1>
+     <p>Two telehealth companies of almost identical revenue in 2025 — yet one is stalling under the weight of a $14&nbsp;billion acquisition write-down, and the other has grown revenue nearly nine-fold in five years and turned profitable. This platform reads their statements, ranks them, stress-tests them, and separates the two questions that actually matter: who is stronger today, and who is the better bet for the next five years.</p>
+     <div class="verdictbar">
+       <div class="vpill"><div class="lbl">Stronger business today</div><div class="val">Split decision</div></div>
+       <div class="vpill win-h"><div class="lbl">Five-year trajectory</div><div class="val tag-h">Hims &amp; Hers</div></div>
+       <div class="vpill win-h"><div class="lbl">Investment takeaway</div><div class="val">Back the slope</div></div>
+     </div>
+   </div>
+   <div class="panel hero-chart">
+     <div class="ct">Revenue trajectory, 2021–2025</div>
+     <div class="cs">The signature of this comparison — convergence, and an imminent crossover.</div>
+     <div class="cwrap"><canvas id="heroChart"></canvas></div>
+     <div class="legend" style="margin-top:10px"><span><i style="background:${TC()}"></i>Teladoc · $2.03B → $2.53B (+6% CAGR)</span><span><i style="background:${HC()}"></i>Hims &amp; Hers · $0.27B → $2.35B (+72% CAGR)</span></div>
+   </div>
+ </div>
+
+ <div class="kpis">
+   ${kpi('hims','Hims revenue, 5-yr','8.6','×','$272M → $2,348M · demand compounding')}
+   ${kpi('tdoc','Teladoc goodwill impaired','14.2','$B','2022–25 write-downs of the Livongo era')}
+   ${kpi('hims','Hims FY2025 net income','128','+$M','back-to-back profitable years')}
+   ${kpi('tdoc','Teladoc FY2025 op. cash flow','294','$M','positive CFO five years running')}
+ </div>
+
+ <div class="cmp" style="margin-bottom:16px">
+   ${cocard(t,'tdoc','Enterprise virtual-care incumbent. Scale, diversification and durable cash generation — but shrinking, and still deeply unprofitable on a reported basis.')}
+   ${cocard(h,'hims','Direct-to-consumer health platform. Explosive, subscription-led growth now converting to profit and cash — but freshly levered and regulation-exposed.')}
+ </div>
+
+ <div class="panel pad">
+   <div class="eyebrow">Interactive timeline · where the value has migrated</div>
+   <h3 style="font-size:20px;margin:6px 0 4px">The evolution of digital health</h3>
+   <p class="small muted" style="max-width:74ch">Value has moved down the stack — from the clinic, to the video visit, to software-as-therapy, to always-on consumer platforms, and now toward AI-mediated care. Teladoc was built for the middle of this journey; Hims for its consumer edge.</p>
+   <div class="tline">
+     ${tnode('Healthcare','Physical clinical delivery')}
+     ${tnode('Telemedicine','Remote video visits · Teladoc\u2019s core')}
+     ${tnode('Digital therapeutics','Software as sustained treatment')}
+     ${tnode('Consumer platforms','Subscription care · Hims\u2019 core')}
+     ${tnode('AI-enabled care','Triage, personalisation, scale')}
+   </div>
+ </div>`;
+};
+function kpi(cls,lbl,val,unit,sub){
+ return `<div class="panel kpi ${cls}"><div class="k-lbl">${lbl}</div>
+   <div class="k-val"><span data-count="${val}">0</span>${unit?`<span style="font-size:18px"> ${unit}</span>`:''}</div>
+   <div class="k-sub">${sub}</div></div>`;
+}
+function cocard(c,cls,pos){
+ const rev=c.is.revenue[4],nm=c.is.netMargin[4],cfo=c.cf.cfo[4];
+ return `<div class="panel cocard ${cls}"><div class="glow"></div>
+   <div class="cohead"><div class="coname"><div class="logo ${cls[0]}">${c.mark}</div>
+     <div><div class="nm">${c.name}</div><div class="tk">${c.ticker}</div></div></div>
+     <span class="chip ${cls==='hims'?'pos':'warn'}">${cls==='hims'?'Improving':'Stalling'}</span></div>
+   <p class="small" style="color:var(--ink-2);margin-top:14px">${pos}</p>
+   <div class="metricrow">
+     <div class="m"><div class="mv">${fmt(rev)}M</div><div class="ml">FY25 revenue</div></div>
+     <div class="m"><div class="mv ${signClass(nm)}">${pct(nm)}</div><div class="ml">Net margin</div></div>
+     <div class="m"><div class="mv">${fmt(cfo)}M</div><div class="ml">Op. cash flow</div></div>
+   </div></div>`;
+}
+function tnode(ph,pd){return `<div class="tnode"><div class="dot"></div><div class="ph">${ph}</div><div class="pd">${pd}</div></div>`;}
+AFTER.home=()=>{
+ chartTheme();
+ reg(new Chart(document.getElementById('heroChart'),{type:'line',
+   data:{labels:YRS,datasets:[
+     lineDS('Teladoc',D.tdoc.is.revenue,TC(),'transparent'),
+     lineDS('Hims & Hers',D.hims.is.revenue,HC(),'rgba(95,176,140,.08)')]},
+   options:gridOpt({scales:{x:{grid:{display:false},ticks:{color:css('--ink-4')}},
+     y:{grid:{color:css('--line-soft')},ticks:{color:css('--ink-4'),callback:v=>'$'+(v/1000).toFixed(1)+'B'},border:{display:false}}}})}));
+};
+
+/* =================== 02 · COMPANIES =================== */
+RENDER.companies=()=>{
+ return head('Company overview · side by side','Two business models, one industry','Both sell virtual healthcare, but they monetise it from opposite ends. Teladoc sells access to employers and health plans; Hims sells subscriptions to consumers. That single distinction shapes every statement that follows.')
+ +`<div class="two" style="margin-bottom:16px">
+   ${profile(D.tdoc,'tdoc')}
+   ${profile(D.hims,'hims')}
+ </div>
+ <div class="panel pad">
+   <div class="eyebrow">Business-model comparison · how a dollar is earned</div>
+   <h3 style="font-size:20px;margin:6px 0 16px">From patient to revenue</h3>
+   <div class="two">
+     ${flow('tdoc','Teladoc — B2B2C access model',[
+       ['Employer / health plan','Buys population access'],
+       ['Member','Activated, low marginal cost'],
+       ['Virtual visit / chronic program','Clinical delivery'],
+       ['Access + visit fees','~83% recurring access fees']])}
+     ${flow('hims','Hims — D2C subscription model',[
+       ['Consumer','Acquired via marketing'],
+       ['Online provider','Async / video evaluation'],
+       ['Personalised prescription','Filled by owned pharmacy'],
+       ['Monthly subscription','Recurring consumer revenue']])}
+   </div>
+   ${srcline('Business descriptions and revenue-mix commentary: Teladoc & Hims & Hers FY2025 Form 10-K, company shareholder letters and investor materials (SEC EDGAR).')}
+ </div>`;
+};
+function profile(c,cls){
+ const isT=cls==='tdoc';
+ const rows=isT?[
+   ['Founded / listed','2002 · NYSE since 2015'],
+   ['Core competency','Enterprise telehealth at scale; clinical network; chronic-care (ex-Livongo)'],
+   ['Revenue streams','Integrated Care ≈ $1.56B and BetterHelp ≈ $0.95B (FY25, per quarterly segment disclosure)'],
+   ['Customers','Employers, health plans, hospitals; BetterHelp direct-to-consumer'],
+   ['Geography','Global — US plus international markets across ~130 countries'],
+   ['Signature event','$18.5B Livongo acquisition (2020) → ~$14B of goodwill written down 2022–25']
+ ]:[
+   ['Founded / listed','2017 · NYSE via SPAC, Jan 2021'],
+   ['Core competency','Consumer brand + owned pharmacy + personalisation engine'],
+   ['Revenue streams','Online subscriptions across weight-loss, dermatology, sexual health, mental health, hair'],
+   ['Customers','Direct-to-consumer; ~2.4m+ subscribers (company disclosure)'],
+   ['Geography','Primarily US; European expansion via 2025 acquisition (Zava)'],
+   ['Signature event','GLP-1 / weight-loss entry (2024) and the 2025 Novo Nordisk partnership rupture']
+ ];
+ return `<div class="panel pad"><div class="cohead" style="margin-bottom:6px"><div class="coname"><div class="logo ${cls[0]}">${c.mark}</div>
+   <div><div class="nm">${c.name}</div><div class="tk">${c.ticker}</div></div></div></div>
+   <dl style="margin-top:8px">${rows.map(r=>`<div style="display:grid;grid-template-columns:130px 1fr;gap:14px;padding:9px 0;border-bottom:1px solid var(--line-soft)">
+     <dt class="mono" style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-4)">${r[0]}</dt>
+     <dd class="small" style="color:var(--ink-2)">${r[1]}</dd></div>`).join('')}</dl></div>`;
+}
+function flow(cls,title,steps){
+ return `<div style="border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--panel-2)">
+   <div class="mono" style="font-size:11px;letter-spacing:.06em;color:var(--${cls==='tdoc'?'tdoc':'hims'});margin-bottom:14px">${title}</div>
+   ${steps.map((s,i)=>`<div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:${i<steps.length-1?'6px':'0'}">
+     <div style="flex:0 0 26px;height:26px;border-radius:8px;display:grid;place-items:center;font-family:var(--mono);font-size:11px;background:var(--${cls==='tdoc'?'tdoc':'hims'}-soft);color:var(--${cls==='tdoc'?'tdoc':'hims'})">${i+1}</div>
+     <div><div style="font-size:13.5px;font-weight:500">${s[0]}</div><div class="small muted">${s[1]}</div></div></div>
+     ${i<steps.length-1?`<div style="margin:2px 0 6px 12px;color:var(--ink-4)">↓</div>`:''}`).join('')}
+ </div>`;
+}
+
+/* =================== 03 · STATEMENT EXPLORER =================== */
+const STMT={
+ is:{title:'Income Statement',basis:'is',denom:'revenue',denomLabel:'% of revenue',items:[
+   ['grp','Revenue & profit'],['revenue','Revenue'],['grossProfit','Gross profit'],['grossMargin','Gross margin (%)','pctline'],
+   ['grp','Earnings'],['opIncome','Operating income'],['netIncome','Net income'],['ebitda','EBITDA'],
+   ['grp','Selected costs'],['sbc','Stock-based compensation'],['interestExp','Interest expense']]},
+ bs:{title:'Balance Sheet',basis:'bs',denom:'totalAssets',denomLabel:'% of assets',items:[
+   ['grp','Assets'],['cash','Cash & equivalents'],['currentAssets','Total current assets'],['goodwill','Goodwill'],['intangibles','Intangible assets'],['totalAssets','Total assets'],
+   ['grp','Liabilities & equity'],['currentLiab','Total current liabilities'],['totalDebt','Total debt'],['totalLiab','Total liabilities'],['equity','Shareholders\u2019 equity']]},
+ cf:{title:'Cash Flow',basis:'cf',denom:'revenueIS',denomLabel:'% of revenue',items:[
+   ['grp','Cash generation'],['cfo','Operating cash flow'],['capex','Capital expenditure'],['fcf','Free cash flow'],
+   ['grp','Investing & financing'],['cfi','Investing cash flow'],['cff','Financing cash flow'],['da','Depreciation & amortisation']]}
+};
+let EXP={stmt:'is',basis:'abs',co:'both'};
+RENDER.explorer=()=>{
+ return head('Financial statement explorer','Read the statements three ways','Absolute values show the raw arc. Horizontal analysis indexes every line to its 2021 base (=100) to expose growth and decay. Vertical (common-size) analysis restates each line as a share of its statement total, making two very differently sized companies directly comparable.')
+ +`<div class="toolbar">
+   <span class="lbl">Statement</span>
+   <div class="seg" id="segStmt">${Object.keys(STMT).map(k=>`<button data-k="${k}" class="${k===EXP.stmt?'active':''}">${STMT[k].title}</button>`).join('')}</div>
+   <span class="lbl" style="margin-left:8px">Basis</span>
+   <div class="seg" id="segBasis">
+     <button data-b="abs" class="${EXP.basis==='abs'?'active':''}">Absolute</button>
+     <button data-b="hor" class="${EXP.basis==='hor'?'active':''}">Horizontal (indexed)</button>
+     <button data-b="ver" class="${EXP.basis==='ver'?'active':''}">Vertical (common-size)</button>
+   </div>
+ </div>
+ <div class="two" style="align-items:start">
+   <div id="expTable"></div>
+   <div class="panel pad"><div class="eyebrow" id="expChartTitle"></div><div style="height:300px;margin-top:12px"><canvas id="expChart"></canvas></div>
+     <p class="small muted" id="expNote" style="margin-top:12px"></p></div>
+ </div>`;
+};
+function expData(co,key){
+ const c=D[co];
+ for(const s in STMT){if(c[s]&&c[s][key])return c[s][key];}
+ return null;
+}
+function buildExpTable(){
+ const S=STMT[EXP.stmt],el=document.getElementById('expTable');
+ const cos=EXP.co==='both'?['tdoc','hims']:[EXP.co];
+ const isPct=(row)=>row[2]==='pctline';
+ let cols=[];
+ cos.forEach(co=>YRS.forEach(y=>cols.push({co,y})));
+ // header
+ let html=`<div class="tblwrap"><table class="fin"><thead><tr><th>${S.title} · $M</th>`;
+ cos.forEach(co=>{html+=`<th colspan="5" style="text-align:center;color:var(--${co})">${co==='tdoc'?'Teladoc':'Hims & Hers'}</th>`;});
+ html+=`</tr><tr><th></th>`;
+ cos.forEach(()=>YRS.forEach(y=>{html+=`<th>${String(y).slice(2)}</th>`;}));
+ html+=`</tr></thead><tbody>`;
+ S.items.forEach(it=>{
+   if(it[0]==='grp'){html+=`<tr class="grp"><td>${it[1]}</td>${cols.map(()=>'<td></td>').join('')}</tr>`;return;}
+   const key=it[0],lbl=it[1],pctRow=isPct(it);
+   html+=`<tr><td>${lbl}</td>`;
+   cos.forEach(co=>{
+     const raw=D[co][S.basis][key];
+     const denomArr=S.basis==='is'?D[co].is[S.denom]:S.basis==='bs'?D[co].bs.totalAssets:D[co].is.revenue;
+     YRS.forEach((y,i)=>{
+       let v=raw?raw[i]:null,disp,cl='';
+       if(pctRow){disp=v==null?'<span class="na">n/a</span>':num(v,1)+'%';}
+       else if(EXP.basis==='abs'){disp=v==null?'<span class="na">n/a</span>':(v<0?'−':'')+Math.abs(v).toLocaleString();cl=signClass(v);}
+       else if(EXP.basis==='hor'){const base=raw?raw[0]:null;disp=(v==null||base==null||base===0)?'<span class="na">n/a</span>':Math.round(v/base*100);}
+       else {const d=denomArr[i];disp=(v==null||d==null||d===0)?'<span class="na">n/a</span>':(v/d*100).toFixed(1)+'%';cl=signClass(v);}
+       html+=`<td class="${cl}">${disp}</td>`;
+     });
+   });
+   html+=`</tr>`;
+ });
+ html+=`</tbody></table></div>`;
+ html+=`<p class="src"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3v4a1 1 0 001 1h4"/><path d="M17 21H7a2 2 0 01-2-2V5a2 2 0 012-2h7l5 5v11a2 2 0 01-2 2z"/></svg><span>Company 10-K / 10-Q filings (SEC EDGAR), standardised via StockAnalysis.com / Fiscal.ai. FY2025 Teladoc income statement reconciled to the tdoc-20251231 10-K. ${EXP.basis==='hor'?'Indexed to FY2021 = 100.':EXP.basis==='ver'?'Each line shown as a share of '+S.denomLabel.replace('% of ','')+'.':'Figures in US$ millions.'}</span></p>`;
+ el.innerHTML=html;
+}
+function buildExpChart(){
+ const S=STMT[EXP.stmt];
+ const headKey=S.items.find(i=>i[0]!=='grp')[0];
+ const c=document.getElementById('expChart');
+ const t=D.tdoc[S.basis][headKey],h=D.hims[S.basis][headKey];
+ document.getElementById('expChartTitle').textContent=`${S.items.find(i=>i[0]!=='grp')[1]} · absolute trend`;
+ document.getElementById('expNote').textContent=EXP.basis==='hor'?'Table indexes every line to 2021=100; chart shows the headline line in absolute $M for reference.':EXP.basis==='ver'?'Table restates each line as a share of the statement total; chart shows the headline line in absolute $M.':'Chart tracks the headline line of the selected statement.';
+ chartTheme();
+ reg(new Chart(c,{type:'line',data:{labels:YRS,datasets:[lineDS('Teladoc',t,TC()),lineDS('Hims & Hers',h,HC(),'rgba(95,176,140,.06)')]},
+   options:gridOpt({scales:{x:{grid:{display:false}},y:{grid:{color:css('--line-soft')},ticks:{callback:v=>'$'+v.toLocaleString()+'M'}}}})}));
+}
+AFTER.explorer=()=>{
+ document.querySelectorAll('#segStmt button').forEach(b=>b.onclick=()=>{EXP.stmt=b.dataset.k;refreshExp();});
+ document.querySelectorAll('#segBasis button').forEach(b=>b.onclick=()=>{EXP.basis=b.dataset.b;refreshExp();});
+ buildExpTable();buildExpChart();
+};
+function refreshExp(){
+ document.querySelectorAll('#segStmt button').forEach(b=>b.classList.toggle('active',b.dataset.k===EXP.stmt));
+ document.querySelectorAll('#segBasis button').forEach(b=>b.classList.toggle('active',b.dataset.b===EXP.basis));
+ destroyAll();buildExpTable();buildExpChart();
+}
+
+/* =================== 04 · RATIO ENGINE =================== */
+const RATIOS={
+ liquidity:{label:'Liquidity',intro:'Can it pay the next twelve months of bills?',cards:[
+   {key:'currentRatio',name:'Current ratio',formula:'Current assets ÷ current liabilities',fmt:v=>num(v,2)+'×',good:'high',
+    interp:'Both sit comfortably above 1.0×. Teladoc\u2019s 2024 dip to 1.8× reflects a convertible note reclassified as current; it recovered to 2.8× in 2025. Hims stepped down from 4.5× as it deployed its cash into growth.'},
+   {key:'quickRatio',name:'Quick ratio',formula:'(Current assets − inventory) ÷ current liabilities',fmt:v=>num(v,2)+'×',good:'high',
+    interp:'Inventory is immaterial for both, so the quick ratio tracks the current ratio closely — neither company\u2019s liquidity depends on selling stock.'},
+   {key:'cashRatio',name:'Cash ratio',formula:'(Cash + short-term investments) ÷ current liabilities',fmt:v=>num(v,2)+'×',good:'high',
+    interp:'Even measured only on cash and marketable securities, both cover current liabilities more than once over — a genuine liquidity cushion on each side.'}]},
+ profitability:{label:'Profitability',intro:'Does the business actually make money?',cards:[
+   {key:'netMargin',name:'Net profit margin',src:'is',formula:'Net income ÷ revenue',fmt:v=>pct(v),good:'high',
+    interp:'The cleanest divergence in the whole comparison. Hims crossed into profit in 2024 and held it; Teladoc\u2019s margin is distorted by non-cash goodwill write-downs (−567% in 2022) but is negative even excluding them.'},
+   {key:'grossMargin',name:'Gross margin',src:'is',formula:'Gross profit ÷ revenue',fmt:v=>pct(v),good:'high',
+    interp:'Teladoc\u2019s services model carries a slightly higher, steadier gross margin (~70%). Hims\u2019 margin slipped from 82% to 74% as lower-margin GLP-1 and physical products entered the mix.'},
+   {key:'roe',name:'Return on equity',formula:'Net income ÷ shareholders\u2019 equity',fmt:v=>pct(v),good:'high',
+    interp:'Hims earns a strong ~24% return on equity. Teladoc\u2019s is negative — and its equity base itself was hollowed out by the Livongo impairment, from $16.0B to $1.4B.'}]},
+ efficiency:{label:'Efficiency',intro:'How hard do the assets work?',cards:[
+   {key:'assetTurnover',name:'Asset turnover',formula:'Revenue ÷ total assets',fmt:v=>num(v,2)+'×',good:'high',
+    interp:'Hims now turns its asset base over faster (~1.1×) than Teladoc (~0.9×), despite a 2025 asset build. Teladoc still carries the intangible weight of past acquisitions.'},
+   {key:'revGrowth',name:'Revenue growth',src:'is',formula:'Year-over-year change in revenue',fmt:v=>pct(v),good:'high',
+    interp:'The engine of the entire thesis: Hims has grown 59–94% every year for five years while Teladoc\u2019s growth decayed to negative. Efficiency is not just asset use — it is the ability to keep compounding demand.'},
+   {key:'invTurnover',name:'Inventory turnover',formula:'Revenue ÷ inventory',fmt:v=>num(v,1)+'×',good:'high',
+    interp:'Both are asset-light on inventory. The metric is shown for completeness; neither business is inventory-constrained.'}]},
+ solvency:{label:'Solvency',intro:'Who is carrying the debt?',cards:[
+   {key:'debtToEquity',name:'Debt-to-equity',formula:'Total debt ÷ shareholders\u2019 equity',fmt:v=>num(v,2)+'×',good:'low',
+    interp:'A role reversal in 2025. For years Hims ran essentially debt-free; then it raised ~$970M of convertible notes, lifting D/E to ~2.1×. Teladoc, having refinanced, sits lower at ~0.7×.'},
+   {key:'liabToAssets',name:'Liabilities-to-assets',formula:'Total liabilities ÷ total assets',fmt:v=>num(v,2),good:'low',
+    interp:'Teladoc funds ~52% of its assets with liabilities; Hims now ~75% after the debt raise. On balance-sheet gearing, Teladoc is currently the more conservatively financed of the two.'},
+   {key:'equityRatio',name:'Equity ratio',formula:'Shareholders\u2019 equity ÷ total assets',fmt:v=>num(v,2),good:'high',
+    interp:'The mirror image: Teladoc retains a larger equity cushion relative to its assets. Note both carry low-coupon convertibles and large cash balances, so cash interest burden is light for each.'}]},
+ cashflow:{label:'Cash Flow',intro:'Do earnings become cash?',cards:[
+   {key:'cfoMargin',name:'Operating cash-flow margin',formula:'Operating cash flow ÷ revenue',fmt:v=>pct(v),good:'high',
+    interp:'Teladoc converts ~12% of revenue to operating cash despite reporting losses — its losses are largely non-cash. Hims scaled from cash-burning to a ~13% CFO margin as it matured.'},
+   {key:'fcfMargin',name:'Free cash-flow margin',formula:'(Operating cash flow − capex) ÷ revenue',fmt:v=>pct(v),good:'high',
+    interp:'Teladoc\u2019s FCF is steady. Hims\u2019 FCF margin fell in 2025 — not from weakness but from a deliberate $226M build-out of owned pharmacy and fulfilment capacity ahead of growth.'},
+   {key:'cfoToNI',name:'Cash-flow-to-earnings',formula:'Operating cash flow ÷ net income',fmt:v=>v==null?'n/a':num(v,1)+'×',good:'high',
+    interp:'For Teladoc the ratio is negative because net income is negative while cash flow is positive — the hallmark of non-cash losses. Hims\u2019 CFO turned positive in 2023, a year before net income did.'}]}
+};
+let RATSUB='liquidity';
+RENDER.ratios=()=>{
+ return head('Ratio engine','Four families, five years, one verdict each','Every ratio is charted across both companies, defined by its formula on hover, and closed with a plain-English interpretation and a peer verdict. Default is graphical; the numbers live inside the tooltips and the explorer.')
+ +`<div class="subtabs" id="ratSubs">${Object.keys(RATIOS).map(k=>`<button data-k="${k}" class="${k===RATSUB?'active':''}">${RATIOS[k].label}</button>`).join('')}</div>
+ <div id="ratBody"></div>`;
+};
+function ratArr(co,card){
+ if(card.src==='is')return D[co].is[card.key];
+ if(D[co].d[card.key])return D[co].d[card.key];
+ if(D[co].is[card.key])return D[co].is[card.key];
+ return null;
+}
+function buildRatBody(){
+ const fam=RATIOS[RATSUB];
+ let html=`<div class="grid" style="gap:16px">`;
+ fam.cards.forEach((card,idx)=>{
+   const tArr=ratArr('tdoc',card),hArr=ratArr('hims',card);
+   const tv=tArr?tArr[4]:null,hv=hArr?hArr[4]:null;
+   let winner='';
+   if(tv!=null&&hv!=null){winner=(card.good==='low'?(tv<hv?'tdoc':'hims'):(tv>hv?'tdoc':'hims'));}
+   const vcolor=winner==='tdoc'?'var(--tdoc)':winner==='hims'?'var(--hims)':'var(--ink-3)';
+   const vname=winner==='tdoc'?'Teladoc leads':winner==='hims'?'Hims leads':'—';
+   html+=`<div class="panel ratiocard">
+     <h4><span class="tip">${card.name}<span class="tipbox"><b>Formula.</b> ${card.formula}</span></span>
+       <span class="verdict" style="background:${winner?(winner==='tdoc'?'var(--tdoc-soft)':'var(--hims-soft)'):'var(--panel-3)'};color:${vcolor}">${vname} · FY25</span></h4>
+     <div class="rcwrap"><canvas id="rat${idx}"></canvas></div>
+     <div class="legend"><span><i style="background:${TC()}"></i>TDOC ${tv!=null?card.fmt(tv):'n/a'}</span><span><i style="background:${HC()}"></i>HIMS ${hv!=null?card.fmt(hv):'n/a'}</span></div>
+     <p class="interp">${card.interp}</p>
+   </div>`;
+ });
+ html+=`</div>`;
+ document.getElementById('ratBody').innerHTML=html;
+ chartTheme();
+ fam.cards.forEach((card,idx)=>{
+   const tArr=ratArr('tdoc',card),hArr=ratArr('hims',card);
+   reg(new Chart(document.getElementById('rat'+idx),{type:'line',
+     data:{labels:YRS,datasets:[lineDS('TDOC',tArr,TC()),lineDS('HIMS',hArr,HC())]},
+     options:gridOpt({scales:{x:{grid:{display:false},ticks:{font:{size:9}}},y:{grid:{color:css('--line-soft')},ticks:{font:{size:9}}}}})}));
+ });
+}
+AFTER.ratios=()=>{
+ document.querySelectorAll('#ratSubs button').forEach(b=>b.onclick=()=>{RATSUB=b.dataset.k;
+   document.querySelectorAll('#ratSubs button').forEach(x=>x.classList.toggle('active',x.dataset.k===RATSUB));
+   destroyAll();buildRatBody();});
+ buildRatBody();
+};
+
+
+/* ============ SHARED SCORING MODEL (transparent, data-driven) ============ */
+function band(v,stops){for(const[t,s]of stops){if(v>=t)return s;}return stops[stops.length-1][1];}
+function invBand(v,stops){for(const[t,s]of stops){if(v<=t)return s;}return stops[stops.length-1][1];}
+function healthScores(co){
+ const d=D[co].d,is=D[co].is,y=4;
+ const liquidity=band(d.currentRatio[y],[[3,95],[2,85],[1.5,72],[1,55],[-99,30]]);
+ const profP=band(is.netMargin[y],[[10,92],[5,80],[0,62],[-10,38],[-999,18]]);
+ const profR=band(d.roe[y],[[20,92],[10,78],[0,60],[-20,35],[-999,18]]);
+ const profitability=Math.round((profP+profR)/2);
+ const effA=band(d.assetTurnover[y],[[1.2,90],[0.9,78],[0.6,62],[0.3,45],[-99,30]]);
+ const effG=band(co==='hims'?is.revGrowth[y]:((is.revenue[y]-is.revenue[y-1])/is.revenue[y-1]*100),[[40,95],[20,85],[5,70],[0,55],[-5,42],[-999,28]]);
+ const efficiency=Math.round((effA+effG)/2);
+ const solL=invBand(d.liabToAssets[y],[[0.4,90],[0.55,78],[0.7,64],[0.85,48],[999,32]]);
+ const solD=invBand(d.debtToEquity[y],[[0.3,92],[0.7,80],[1.2,64],[2,46],[999,30]]);
+ const solvency=Math.round((solL+solD)/2);
+ const cfM=band(d.cfoMargin[y],[[15,90],[10,80],[5,65],[0,50],[-99,25]]);
+ const fcM=band(d.fcfMargin[y],[[12,90],[6,75],[2,60],[0,48],[-99,28]]);
+ const cashflow=Math.round((cfM+fcM)/2);
+ return {liquidity,profitability,efficiency,solvency,cashflow};
+}
+const HEALTH_W={profitability:.25,cashflow:.25,liquidity:.20,solvency:.20,efficiency:.10};
+const HEALTH_LBL={profitability:'Profitability',cashflow:'Cash flow',liquidity:'Liquidity',solvency:'Solvency',efficiency:'Efficiency'};
+const HEALTH_WHY={
+ profitability:'Weighted highest with cash flow — the ability to earn a return is the ultimate test of a going concern.',
+ cashflow:'Equal top weight: cash, not accounting profit, pays creditors and funds growth. Guards against non-cash distortions.',
+ liquidity:'Near-term survival. Weighted below earnings because a liquid company that never profits still erodes.',
+ solvency:'Structural safety. Captures leverage taken on — decisive in a downturn, hence a fifth of the score.',
+ efficiency:'Lowest weight: a supporting signal of how hard assets and demand work, valuable but secondary to whether the model earns and self-funds.'
+};
+function healthScore(co){const s=healthScores(co);let t=0;for(const k in HEALTH_W)t+=s[k]*HEALTH_W[k];return Math.round(t);}
+
+const DURABILITY=[
+ {k:'Business adaptability',t:55,h:82,te:'Pivoting to visit-based revenue, chronic care and AI, but slowly.',he:'Rapid category expansion — added weight-loss, longevity, European markets in short order.'},
+ {k:'Revenue quality',t:78,h:70,te:'~83% recurring enterprise access fees on multi-year contracts — sticky.',he:'Recurring consumer subscriptions, but shorter cycle and GLP-1 concentration.'},
+ {k:'Cash-generation consistency',t:82,h:60,te:'Five consecutive years of positive operating cash flow.',he:'Operating cash flow only positive since 2023 — a shorter track record.'},
+ {k:'Operating resilience',t:58,h:68,te:'Marketing-flexible cost base, but structurally loss-making at the operating line.',he:'Variable, marketing-heavy cost base with a thin but genuinely positive operating margin.'},
+ {k:'Strategic flexibility',t:60,h:72,te:'$781M cash, but choices constrained by a declining core and legacy debt.',he:'~$0.9B liquidity plus fresh $970M raise — optionality, though now levered.'},
+ {k:'Capital-allocation discipline',t:35,h:62,te:'The $18.5B Livongo deal destroyed ~$14B of value — a scarred record.',he:'Buybacks and M&A underway; aggressive and not yet proven at scale.'},
+ {k:'Innovation investment',t:70,h:66,te:'~$278M R&D; active AI and clinical-tooling initiatives.',he:'R&D scaling fast alongside brand and personalisation investment.'},
+ {k:'Platform scalability',t:62,h:80,te:'Asset-light enterprise reach, but the growth engine has stalled.',he:'D2C platform plus owned pharmacy — high incremental margin as it scales.'},
+ {k:'Management execution',t:50,h:74,te:'CEO transition and repeated guidance resets weigh on the record.',he:'Founder-led; consistent delivery against its own guidance.'},
+ {k:'Recurring-revenue quality',t:80,h:68,te:'Contracted, multi-year enterprise revenue — high visibility.',he:'Subscription-based but discretionary and consumer-churn exposed.'}
+];
+function durabilityScore(co){const key=co==='tdoc'?'t':'h';return Math.round(DURABILITY.reduce((a,d)=>a+d[key],0)/DURABILITY.length);}
+
+/* ============ MARKET SENSITIVITY MODEL ============ */
+const MKT=[
+ {k:'GLP-1 / weight-loss disruption',t:2,h:5,
+  src:'Novo Nordisk press release, 23 Jun 2025; FiercePharma; Pharmacy Times.',
+  ev:'Novo Nordisk launched then terminated its Wegovy partnership with Hims within ~2 months, citing "illegal mass compounding"; Hims shares fell ~30% on the news; a fresh Novo\u2013Hims agreement was later announced (2026).',
+  imp:'Weight-loss is Hims\u2019 fastest-growing category and its most volatile — a swing factor on revenue and margin. Teladoc\u2019s exposure is indirect, via chronic-care GLP-1 management.'},
+ {k:'Pharmacy & compounding regulation',t:2,h:5,
+  src:'FDA shortage resolution, Apr 2025; Managed Healthcare Executive; Brookings.',
+  ev:'The FDA declared the semaglutide shortage resolved in April 2025, removing the compounding loophole Hims had used since May 2024 and forcing a subscriber transition.',
+  imp:'Directly reshapes Hims\u2019 weight-loss economics and product mix. Limited direct effect on Teladoc\u2019s services model.'},
+ {k:'Telehealth prescribing rules',t:3,h:4,
+  src:'DEA / HHS telehealth flexibilities; company 10-K risk factors.',
+  ev:'Post-pandemic rules on remote prescribing of controlled substances remain in flux, affecting mental-health and other virtual prescribing.',
+  imp:'Both face regulatory uncertainty in prescribing; Hims\u2019 broad D2C prescription base is marginally more exposed.'},
+ {k:'Competitive intensity',t:4,h:4,
+  src:'Public filings; Amazon (One Medical / Amazon Pharmacy), Ro, LifeMD disclosures.',
+  ev:'Amazon, retail clinics and well-funded D2C rivals compete on price, convenience and distribution across both segments.',
+  imp:'Sustained pressure on customer-acquisition cost and pricing power for both companies.'},
+ {k:'Investor sentiment & valuation',t:4,h:5,
+  src:'Market data (StockAnalysis.com), Jun\u2013Jul 2026.',
+  ev:'Hims traded down ~53% over 52 weeks with ~27% short interest and beta ~2.4; Teladoc down ~32% with beta ~2.0. Markets price Hims at ~$6.2B vs Teladoc ~$1.3B on near-identical revenue.',
+  imp:'High volatility for both. The market already prices Hims as the future winner and Teladoc as a value / turnaround case.'},
+ {k:'AI adoption in healthcare',t:3,h:3,
+  src:'Company strategy disclosures; investor letters.',
+  ev:'Both invest in AI for triage, personalisation and efficiency; AI is simultaneously a cost lever and a disintermediation threat.',
+  imp:'Double-edged — an opportunity to scale margins and a risk of new entrants. Comparable exposure.'},
+ {k:'Reimbursement & insurance dependence',t:4,h:2,
+  src:'Company 10-K; segment disclosures.',
+  ev:'Teladoc\u2019s Integrated Care revenue depends on employers and health plans; Hims is predominantly cash-pay.',
+  imp:'Teladoc is more exposed to reimbursement and benefit-design changes; Hims\u2019 cash-pay model is insulated but foregoes insured demand.'},
+ {k:'Cybersecurity & data privacy',t:3,h:3,
+  src:'Company 10-K risk factors.',
+  ev:'Both hold sensitive patient data at scale and flag privacy / breach risk in their filings.',
+  imp:'Operational and regulatory tail risk common to both platforms.'}
+];
+function mktExposure(co){const key=co==='tdoc'?'t':'h';const avg=MKT.reduce((a,m)=>a+m[key],0)/MKT.length;return Math.round((avg-1)/4*100);}
+function positioning(co){return 100-mktExposure(co);}
+
+/* rating label from 0-100 */
+function ratingLabel(v){if(v>=75)return['A','Strong'];if(v>=65)return['B+','Solid'];if(v>=55)return['B','Adequate'];if(v>=45)return['C','Watch'];return['D','Fragile'];}
+
+/* =================== 05 · AFIF =================== */
+RENDER.afif=()=>{
+ const th=healthScore('tdoc'),hh=healthScore('hims'),td=durabilityScore('tdoc'),hd=durabilityScore('hims');
+ return head('Adaptive Financial Intelligence Framework','Health is not the same as durability','A company can be financially healthy today and structurally fragile tomorrow — or scarred on paper yet built to last. AFIF scores the two separately. Health reads the current statements through weighted ratios; Durability judges the qualities that let a business absorb shocks and keep compounding.')
+ +`<div class="afif-head">
+   <div class="panel pillarcard">
+     <div class="ph"><span style="color:var(--emerald)">◆</span> Financial Health <span class="chip" style="margin-left:auto">weighted ratio score</span></div>
+     <p class="pdesc">The measurable present: five ratio families, each scored 0–100 from FY2025 statements, then weighted by how directly they signal survival and return.</p>
+     ${['profitability','cashflow','liquidity','solvency','efficiency'].map(k=>weightRow(k)).join('')}
+     <div class="divider"></div>
+     ${scoreCompare('Financial Health score',th,hh)}
+   </div>
+   <div class="panel pillarcard">
+     <div class="ph"><span style="color:var(--gold)">◆</span> Financial Durability <span class="chip" style="margin-left:auto">10-component assessment</span></div>
+     <p class="pdesc">The qualitative future: ten drivers of resilience, each assessed from the filings and cited events. Equal-weighted, because durability has no single dominant axis.</p>
+     <div style="max-height:230px;overflow-y:auto;padding-right:6px">${DURABILITY.map(durRow).join('')}</div>
+     <div class="divider"></div>
+     ${scoreCompare('Financial Durability score',td,hd)}
+   </div>
+ </div>
+ <div class="panel pad">
+   <div class="eyebrow">Why separate them</div>
+   <p class="small" style="color:var(--ink-2);max-width:80ch;margin-top:6px">Teladoc scores respectably on <b>Health</b> — liquidity, solvency and cash generation are real and current — yet its <b>Durability</b> is dragged down by a catastrophic capital-allocation record and stalled growth. Hims leads on both, but only narrowly on Health, where Teladoc\u2019s balance-sheet strengths offset Hims\u2019 profitability edge. The gap widens on Durability, where adaptability, scalability and execution favour the challenger. Neither dimension alone tells the story; the Scoring Engine combines them with market exposure.</p>
+   ${srcline('Health sub-scores computed from FY2025 ratios (see Ratio Engine). Durability components are analytical assessments grounded in the 10-K filings and cited events — clearly labelled as judgement, not reported figures.')}
+ </div>`;
+};
+function weightRow(k){
+ const ts=healthScores('tdoc')[k],hs=healthScores('hims')[k];
+ return `<div class="wrow"><div class="wn"><span class="tip">${HEALTH_LBL[k]}<span class="tipbox"><b>Weight ${Math.round(HEALTH_W[k]*100)}%.</b> ${HEALTH_WHY[k]}</span></span></div>
+   <div class="wbar"><i style="width:${ts}%;background:var(--tdoc);opacity:.85"></i></div>
+   <div class="wbar"><i style="width:${hs}%;background:var(--hims);opacity:.85"></i></div>
+   <div class="wv" style="color:var(--tdoc)">${ts}</div><div class="wv" style="color:var(--hims)">${hs}</div></div>`;
+}
+function durRow(d){
+ return `<div class="wrow"><div class="wn"><span class="tip">${d.k}<span class="tipbox"><b>Teladoc.</b> ${d.te}<br><br><b>Hims.</b> ${d.he}</span></span></div>
+   <div class="wbar"><i style="width:${d.t}%;background:var(--tdoc);opacity:.85"></i></div>
+   <div class="wbar"><i style="width:${d.h}%;background:var(--hims);opacity:.85"></i></div></div>`;
+}
+function scoreCompare(label,tv,hv){
+ const tr=ratingLabel(tv),hr=ratingLabel(hv);
+ return `<div style="display:flex;justify-content:space-between;align-items:center">
+   <div><div class="mono" style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-4)">${label}</div>
+   <div class="legend" style="margin-top:8px"><span><i style="background:${TC()}"></i>Teladoc</span><span><i style="background:${HC()}"></i>Hims</span></div></div>
+   <div style="text-align:right;display:flex;gap:22px">
+     <div><div class="mono" style="font-size:30px;color:var(--tdoc)">${tv}</div><div class="small muted">${tr[0]} · ${tr[1]}</div></div>
+     <div><div class="mono" style="font-size:30px;color:var(--hims)">${hv}</div><div class="small muted">${hr[0]} · ${hr[1]}</div></div>
+   </div></div>`;
+}
+
+/* =================== 06 · MARKET SENSITIVITY =================== */
+RENDER.market=()=>{
+ const te=mktExposure('tdoc'),he=mktExposure('hims');
+ return head('Market Sensitivity Layer','Statements explain the past; markets price the future','This layer does not replace the financials — it contextualises them. It measures how exposed each company is to verifiable technological, regulatory and competitive developments. Every factor carries its source, evidence, financial impact and a sensitivity rating. Nothing here is speculative news.')
+ +`<div class="two" style="margin-bottom:16px;align-items:start">
+   <div class="panel pad"><div class="eyebrow">Exposure radar · rating 1 (low) → 5 (high)</div>
+     <div style="height:340px;margin-top:10px"><canvas id="mktRadar"></canvas></div>
+     <div class="legend" style="justify-content:center"><span><i style="background:${TC()}"></i>Teladoc</span><span><i style="background:${HC()}"></i>Hims &amp; Hers</span></div>
+   </div>
+   <div class="panel pad"><div class="eyebrow">Sensitivity heat map</div>
+     <div class="heat" style="margin-top:12px">
+       <div class="hh">Factor</div><div class="hh" style="text-align:center">TDOC</div><div class="hh" style="text-align:center">HIMS</div>
+       ${MKT.map(m=>`<div class="rl">${m.k}</div>${heatCell(m.t)}${heatCell(m.h)}`).join('')}
+     </div>
+     <div style="display:flex;justify-content:space-between;margin-top:16px;gap:12px">
+       ${exposureBadge('Teladoc',te,'tdoc')}${exposureBadge('Hims & Hers',he,'hims')}
+     </div>
+   </div>
+ </div>
+ <div class="panel pad" style="margin-bottom:16px"><div class="eyebrow">Risk matrix · likelihood × impact (bubble size = combined severity)</div>
+   <div style="height:300px;margin-top:12px"><canvas id="mktMatrix"></canvas></div>
+ </div>
+ <div class="eyebrow" style="margin:4px 0 12px">Factor dossier — every rating, sourced</div>
+ <div class="grid" style="gap:14px">${MKT.map(factorCard).join('')}</div>`;
+};
+function heatCell(v){
+ const colors=['#4b6a58','#5f8a5f','#9aa24e','#c9954e','#c9756f'];
+ return `<div class="cell" style="background:${colors[v-1]}"><span class="tip">${v}<span class="tipbox">Sensitivity rating ${v} of 5 — ${['minimal','low','moderate','elevated','high'][v-1]} exposure.</span></span></div>`;
+}
+function exposureBadge(name,v,cls){
+ return `<div style="flex:1;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel-2)">
+   <div class="mono" style="font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-4)">${name} · Market Sensitivity Index</div>
+   <div style="display:flex;align-items:baseline;gap:8px;margin-top:4px"><div class="mono" style="font-size:26px;color:var(--${cls})">${v}</div><div class="small muted">/ 100 exposure</div></div></div>`;
+}
+function factorCard(m){
+ const sev=Math.max(m.t,m.h),cls=sev>=5?'sev-high':sev>=4?'sev-med':'sev-low';
+ const sevlbl=sev>=5?'High':sev>=4?'Elevated':'Moderate';
+ const sevcol=sev>=5?'var(--neg)':sev>=4?'var(--warn)':'var(--pos)';
+ return `<div class="panel factorcard ${cls}">
+   <h4>${m.k}<span class="sevdot" style="color:${sevcol}"><i style="background:${sevcol}"></i>Peak severity · ${sevlbl}</span></h4>
+   <dl class="grid2">
+     <dt>Rating</dt><dd><span class="tag-t mono">TDOC ${m.t}/5</span> &nbsp; <span class="tag-h mono">HIMS ${m.h}/5</span></dd>
+     <dt>Evidence</dt><dd>${m.ev}</dd>
+     <dt>Impact</dt><dd>${m.imp}</dd>
+     <dt>Source</dt><dd class="muted">${m.src}</dd>
+   </dl></div>`;
+}
+AFTER.market=()=>{
+ chartTheme();
+ reg(new Chart(document.getElementById('mktRadar'),{type:'radar',
+   data:{labels:MKT.map(m=>m.k.split(' ').slice(0,2).join(' ')),datasets:[
+     {label:'Teladoc',data:MKT.map(m=>m.t),borderColor:TC(),backgroundColor:'rgba(110,147,181,.14)',borderWidth:2,pointBackgroundColor:TC(),pointRadius:3},
+     {label:'Hims',data:MKT.map(m=>m.h),borderColor:HC(),backgroundColor:'rgba(95,176,140,.16)',borderWidth:2,pointBackgroundColor:HC(),pointRadius:3}]},
+   options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:css('--panel-3'),borderColor:css('--line'),borderWidth:1,titleColor:css('--ink'),bodyColor:css('--ink-2')}},
+     scales:{r:{min:0,max:5,ticks:{stepSize:1,color:css('--ink-4'),backdropColor:'transparent',font:{size:8}},grid:{color:css('--line-soft')},angleLines:{color:css('--line-soft')},pointLabels:{color:css('--ink-3'),font:{size:9.5,family:"'Inter'"}}}}}}));
+ const matrix=[
+   {l:'GLP-1 disruption',x:4.5,y:5,co:'hims'},{l:'Compounding rules',x:5,y:4.5,co:'hims'},
+   {l:'Investor sentiment',x:5,y:4,co:'hims'},{l:'Competitive intensity',x:5,y:4,co:'both'},
+   {l:'Reimbursement',x:3.5,y:4,co:'tdoc'},{l:'Prescribing rules',x:4,y:3.5,co:'both'},
+   {l:'AI adoption',x:4,y:3,co:'both'},{l:'Cyber / privacy',x:2.5,y:3.5,co:'both'}];
+ reg(new Chart(document.getElementById('mktMatrix'),{type:'bubble',
+   data:{datasets:matrix.map(p=>({label:p.l,data:[{x:p.x,y:p.y,r:6+(p.x*p.y)/5}],
+     backgroundColor:p.co==='hims'?'rgba(95,176,140,.5)':p.co==='tdoc'?'rgba(110,147,181,.5)':'rgba(201,161,91,.45)',
+     borderColor:p.co==='hims'?HC():p.co==='tdoc'?TC():css('--warn'),borderWidth:1.5}))},
+   options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+' · likelihood '+c.raw.x+', impact '+c.raw.y}}},
+     scales:{x:{min:1,max:5.5,title:{display:true,text:'Likelihood →',color:css('--ink-4'),font:{size:10}},grid:{color:css('--line-soft')},ticks:{color:css('--ink-4')}},
+             y:{min:1,max:5.5,title:{display:true,text:'Impact →',color:css('--ink-4'),font:{size:10}},grid:{color:css('--line-soft')},ticks:{color:css('--ink-4')}}}}}));
+};
+
+/* =================== 07 · SCORING ENGINE =================== */
+let W={strength:45,durability:35,sensitivity:20};
+function overall(co){
+ const s=healthScore(co),d=durabilityScore(co),p=positioning(co);
+ const tot=W.strength+W.durability+W.sensitivity;
+ return Math.round((s*W.strength+d*W.durability+p*W.sensitivity)/tot);
+}
+RENDER.scoring=()=>{
+ return head('Financial Intelligence Scoring Engine','One score, three lenses — and it is yours to weight','Traditional scoring stops at ratios, which only describe the past. This model fuses Financial Strength (the weighted health score), Financial Durability (resilience), and Market Sensitivity (a positioning score, inverse of exposure). Move the weights to see how an investor\u2019s priorities change the verdict — the two companies sit within a point of each other at the default blend, and cross over as you re-weight risk.')
+ +`<div class="calc">
+   <div class="panel pad">
+     <div class="eyebrow">Weight the three lenses</div>
+     ${sliderRow('strength','Financial Strength','Weighted ratio health from the FY2025 statements.')}
+     ${sliderRow('durability','Financial Durability','Ten resilience components — adaptability, revenue quality, execution.')}
+     ${sliderRow('sensitivity','Market Sensitivity','Positioning score = 100 − exposure to cited external developments.')}
+     <div class="divider"></div>
+     <p class="small muted">Why more holistic: a company can score well on today\u2019s ratios yet be fragile to a single regulatory event, or carry scars on paper while remaining hard to dislodge. Folding durability and market exposure into the same frame surfaces exactly the tension a ratio table hides.</p>
+     <div id="componentBreakdown" style="margin-top:16px"></div>
+   </div>
+   <div class="panel pad">
+     <div class="eyebrow">Overall Financial Intelligence Score</div>
+     <div class="scoreface" style="margin-top:16px">
+       ${scoreDonut('tdoc')}
+       ${scoreDonut('hims')}
+     </div>
+     <div id="scoreVerdict" style="margin-top:14px"></div>
+     ${srcline('Scores are an analytical construct combining computed ratio scores, durability assessments and the Market Sensitivity Index. Inputs are traceable to the filings; the weighting is a modelling choice, adjustable above.')}
+   </div>
+ </div>`;
+};
+function sliderRow(k,label,desc){
+ return `<div class="slider-row"><div class="sh"><span>${label}</span><b><span id="w-${k}">${W[k]}</span>%</b></div>
+   <input type="range" min="0" max="100" value="${W[k]}" data-w="${k}">
+   <div class="small muted" style="margin-top:6px">${desc}</div></div>`;
+}
+function scoreDonut(co){
+ const v=overall(co),col=co==='tdoc'?TC():HC();
+ return `<div style="text-align:center">
+   <div class="scoredonut"><canvas id="donut-${co}" width="150" height="150"></canvas>
+     <div class="mid"><div class="n" style="color:${col}" id="donutN-${co}">${v}</div><div class="l">${co==='tdoc'?'Teladoc':'Hims'}</div></div></div></div>`;
+}
+function renderScoreEngine(){
+ ['strength','durability','sensitivity'].forEach(k=>{document.getElementById('w-'+k).textContent=W[k];});
+ const rows=[['Financial Strength',healthScore('tdoc'),healthScore('hims'),W.strength],
+             ['Financial Durability',durabilityScore('tdoc'),durabilityScore('hims'),W.durability],
+             ['Market positioning',positioning('tdoc'),positioning('hims'),W.sensitivity]];
+ document.getElementById('componentBreakdown').innerHTML=`<div class="mono" style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-4);margin-bottom:8px">Component scores (0–100)</div>`+
+   rows.map(r=>`<div class="wrow"><div class="wn">${r[0]} <span class="muted">·${r[3]}%</span></div>
+     <div class="wbar"><i style="width:${r[1]}%;background:var(--tdoc)"></i></div>
+     <div class="wbar"><i style="width:${r[2]}%;background:var(--hims)"></i></div>
+     <div class="wv" style="color:var(--tdoc)">${r[1]}</div><div class="wv" style="color:var(--hims)">${r[2]}</div></div>`).join('');
+ destroyAll();chartTheme();
+ ['tdoc','hims'].forEach(co=>{
+   const v=overall(co),col=co==='tdoc'?TC():HC();
+   document.getElementById('donutN-'+co).textContent=v;
+   reg(new Chart(document.getElementById('donut-'+co),{type:'doughnut',
+     data:{datasets:[{data:[v,100-v],backgroundColor:[col,css('--panel-3')],borderWidth:0}]},
+     options:{cutout:'76%',plugins:{legend:{display:false},tooltip:{enabled:false}}}}));
+ });
+ const tv=overall('tdoc'),hv=overall('hims'),tr=ratingLabel(tv),hr=ratingLabel(hv);
+ const lead=hv>tv?'Hims & Hers':tv>hv?'Teladoc':'a dead heat';
+ const gap=Math.abs(hv-tv);
+ document.getElementById('scoreVerdict').innerHTML=`<div style="text-align:center;border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel-2)">
+   <div class="small muted">At this weighting</div>
+   <div style="font-family:var(--serif);font-size:19px;margin:4px 0">${gap===0?'A dead heat':lead+' leads by '+gap+' point'+(gap>1?'s':'')}</div>
+   <div class="small"><span class="tag-t mono">TDOC ${tv} · ${tr[0]}</span> &nbsp;|&nbsp; <span class="tag-h mono">HIMS ${hv} · ${hr[0]}</span></div></div>`;
+}
+AFTER.scoring=()=>{
+ document.querySelectorAll('input[data-w]').forEach(inp=>inp.oninput=()=>{W[inp.dataset.w]=+inp.value;renderScoreEngine();});
+ renderScoreEngine();
+};
+
+/* =================== 08 · TRAJECTORY =================== */
+const INFLECT=[
+ {y:2022,co:'tdoc',t:'Teladoc writes down $13.4B',d:'The Livongo goodwill impairment turns a modest operating loss into a −$13.7B net loss and vaporises ~$14B of equity. A non-cash event — but the market\u2019s verdict on the 2020 deal.'},
+ {y:2023,co:'hims',t:'Hims\u2019 cash flow turns positive',d:'Operating cash flow reaches +$73M while the company still reports a net loss. The cash-flow statement flags the turnaround a full year before the income statement does.'},
+ {y:2024,co:'hims',t:'Hims\u2019 first full-year profit',d:'Net income of +$126M (aided by a deferred-tax benefit) on 69% revenue growth. The challenger crosses into sustained profitability.'},
+ {y:2024,co:'tdoc',t:'Teladoc impairs another $790M',d:'A further BetterHelp-related write-down; segment revenue begins to decline. The turnaround narrative stalls.'},
+ {y:2025,co:'both',t:'Divergence crystallises',d:'Hims raises ~$970M of convertible notes, builds owned pharmacy capacity and absorbs the GLP-1 shock, still growing 59%. Teladoc\u2019s revenue turns negative but it refinances and holds ~$294M operating cash flow.'}
+];
+RENDER.trajectory=()=>{
+ return head('Trajectory analysis · the heart of the project','Not two companies — one five-year arc','Ranking a snapshot rewards the past. The intelligence is in the slope: what changed, when, and why. Indexed to 2021, revenue and operating cash flow tell the same story from two angles — one line bends up and holds, the other flattens and cracks.')
+ +`<div class="two" style="margin-bottom:16px;align-items:start">
+   <div class="panel pad"><div class="eyebrow">Revenue, indexed to 2021 = 100</div>
+     <div style="height:280px;margin-top:12px"><canvas id="trajRev"></canvas></div>
+     <p class="small muted" style="margin-top:10px">Hims compounds to <b>863</b>; Teladoc drifts to <b>124</b> then rolls over. Same industry, opposite momentum.</p>
+   </div>
+   <div class="panel pad"><div class="eyebrow">Operating cash flow, $M</div>
+     <div style="height:280px;margin-top:12px"><canvas id="trajCfo"></canvas></div>
+     <p class="small muted" style="margin-top:10px">The cash lines nearly meet in 2025 (~$294M vs ~$300M) — but one is rising from below zero, the other plateauing from above.</p>
+   </div>
+ </div>
+ <div class="panel pad">
+   <div class="eyebrow">Inflection points · what changed and why</div>
+   <div style="margin-top:16px">${INFLECT.map(inflectRow).join('')}</div>
+   ${srcline('Events and figures drawn from company 10-K/10-Q filings and press releases (SEC EDGAR); GLP-1 developments per cited public sources.')}
+ </div>`;
+};
+function inflectRow(i){
+ const col=i.co==='tdoc'?'var(--tdoc)':i.co==='hims'?'var(--hims)':'var(--gold)';
+ return `<div style="display:grid;grid-template-columns:66px 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--line-soft)">
+   <div style="text-align:right"><div class="mono" style="font-size:20px;color:${col}">${i.y}</div></div>
+   <div style="border-left:2px solid ${col};padding-left:16px">
+     <div style="font-family:var(--serif);font-size:16px">${i.t}</div>
+     <div class="small muted" style="margin-top:3px;max-width:80ch">${i.d}</div></div></div>`;
+}
+AFTER.trajectory=()=>{
+ chartTheme();
+ const idx=arr=>arr.map(v=>Math.round(v/arr[0]*100));
+ reg(new Chart(document.getElementById('trajRev'),{type:'line',
+   data:{labels:YRS,datasets:[lineDS('Teladoc',idx(D.tdoc.is.revenue),TC()),lineDS('Hims',idx(D.hims.is.revenue),HC(),'rgba(95,176,140,.06)')]},
+   options:gridOpt({scales:{y:{grid:{color:css('--line-soft')},ticks:{callback:v=>v}}}})}));
+ reg(new Chart(document.getElementById('trajCfo'),{type:'line',
+   data:{labels:YRS,datasets:[lineDS('Teladoc',D.tdoc.cf.cfo,TC()),lineDS('Hims',D.hims.cf.cfo,HC())]},
+   options:gridOpt({scales:{y:{grid:{color:css('--line-soft')},ticks:{callback:v=>'$'+v+'M'}}}})}));
+};
+
+
+/* =================== 09 · CASH-FLOW INTELLIGENCE =================== */
+RENDER.cashflow=()=>{
+ return head('Cash-flow intelligence','Where cash led earnings — and where it hid the truth','Earnings can be engineered by write-downs and non-cash charges; cash is harder to fake. Reading the cash-flow statement against reported net income reveals two opposite stories: Teladoc\u2019s cash quietly stayed positive while its earnings cratered on paper, and Hims\u2019 cash turned positive a full year before its earnings did.')
+ +`<div class="two" style="margin-bottom:16px;align-items:start">
+   ${cfPanel('tdoc','Teladoc — cash tells the truer story','Reported losses are dominated by non-cash goodwill impairment and amortisation. Operating cash flow has been positive every year — in 2022 the company generated +$189M of operating cash while reporting a −$13.7B net loss. The income statement screamed catastrophe; the cash-flow statement said "non-cash".')}
+   ${cfPanel('hims','Hims — cash led earnings by a year','Operating cash flow turned positive in 2023 (+$73M) while the company still reported a net loss. The cash-flow statement flagged the profitability inflection twelve months before the income statement confirmed it in 2024.')}
+ </div>
+ <div class="panel pad">
+   <div class="eyebrow">FY2025 cash bridge · operating → investing → financing</div>
+   <div class="two" style="margin-top:14px">
+     <div><div class="small muted" style="margin-bottom:8px">Teladoc</div><div style="height:230px"><canvas id="cfWaterT"></canvas></div></div>
+     <div><div class="small muted" style="margin-bottom:8px">Hims &amp; Hers</div><div style="height:230px"><canvas id="cfWaterH"></canvas></div></div>
+   </div>
+   <p class="small muted" style="margin-top:14px">Teladoc\u2019s 2025 financing outflow (−$552M) is a convertible-note repayment; its business still self-funds. Hims\u2019 financing inflow (+$730M) is the ~$970M convertible raise, net of buybacks — deployed straight into the −$1.03B investing line (pharmacy build-out and acquisitions). Both moves are strategic, not distress.</p>
+   ${srcline('Consolidated statements of cash flows, FY2021–FY2025 10-K filings (SEC EDGAR), standardised via StockAnalysis.com / Fiscal.ai.')}
+ </div>`;
+};
+function cfPanel(co,title,body){
+ return `<div class="panel pad"><div class="eyebrow" style="color:var(--${co})">${title}</div>
+   <div style="height:230px;margin:14px 0 10px"><canvas id="cf-${co}"></canvas></div>
+   <div class="legend"><span><i style="background:var(--${co})"></i>Operating cash flow</span><span><i style="background:var(--ink-4)"></i>Net income</span></div>
+   <p class="interp" style="margin-top:12px">${body}</p></div>`;
+}
+AFTER.cashflow=()=>{
+ chartTheme();
+ ['tdoc','hims'].forEach(co=>{
+   const c=D[co];const col=co==='tdoc'?TC():HC();
+   reg(new Chart(document.getElementById('cf-'+co),{type:'bar',
+     data:{labels:YRS,datasets:[
+       {label:'Operating cash flow',data:c.cf.cfo,backgroundColor:col,borderRadius:3,barPercentage:.68,categoryPercentage:.7},
+       {label:'Net income',data:c.is.netIncome,backgroundColor:css('--ink-4'),borderRadius:3,barPercentage:.68,categoryPercentage:.7}]},
+     options:gridOpt({plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>x.dataset.label+': $'+x.raw.toLocaleString()+'M'}}},
+       scales:{y:{grid:{color:css('--line-soft')},ticks:{callback:v=>Math.abs(v)>=1000?'$'+(v/1000).toFixed(0)+'B':'$'+v+'M'}}}})}));
+ });
+ // simple waterfall via floating bars
+ ['T','H'].forEach(suf=>{
+   const co=suf==='T'?'tdoc':'hims';const c=D[co].cf;const col=suf==='T'?TC():HC();
+   const start=c.cfo[4]===undefined?0:0;
+   const cfo=c.cfo[4],cfi=c.cfi[4],cff=c.cff[4];
+   const s0=0,s1=cfo,s2=cfo+cfi,s3=cfo+cfi+cff;
+   reg(new Chart(document.getElementById('cfWater'+suf),{type:'bar',
+     data:{labels:['CFO','CFI','CFF','Net Δcash'],datasets:[{
+       data:[[0,cfo],[s1,s2],[s2,s3],[0,s3]],
+       backgroundColor:[col, cfi<0?css('--neg'):css('--pos'), cff<0?css('--neg'):css('--pos'), css('--ink-3')],
+       borderRadius:3,barPercentage:.7}]},
+     options:gridOpt({plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>{const v=x.raw;return '$'+(v[1]-v[0]).toLocaleString()+'M';}}}},
+       scales:{y:{grid:{color:css('--line-soft')},ticks:{callback:v=>'$'+v+'M'}}}})}));
+ });
+};
+
+/* =================== 10 · SCENARIO LAB =================== */
+const SCEN={
+ base:{name:'Base case',desc:'Trends continue as reported',cls:'',rev:0,margin:0,intr:0,wc:0},
+ down:{name:'Downturn',desc:'Revenue falls 15%',cls:'down',rev:-15,margin:-3,intr:0,wc:10},
+ up:{name:'Growth shock',desc:'Demand surges 25%',cls:'up',rev:25,margin:-1,intr:0,wc:15}
+};
+let SC='base';let SCV={rev:0,margin:0,intr:0,wc:0};
+const COST={tdoc:{varShare:.42},hims:{varShare:.60}}; // marketing-led variable share, from FY25 cost structure
+function scenCompute(co){
+ const is=D[co].is,bs=D[co].bs,cf=D[co].cf,y=4;
+ const R0=is.revenue[y],gm0=is.grossMargin[y]/100,gp0=is.grossProfit[y],op0=is.opIncome[y];
+ const opexBelow=gp0-op0; const varOpex=opexBelow*COST[co].varShare, fixOpex=opexBelow*(1-COST[co].varShare);
+ const R1=R0*(1+SCV.rev/100);
+ const gp1=R1*(gm0+SCV.margin/100);
+ const varOpex1=varOpex*(1+SCV.rev/100);
+ const op1=gp1-varOpex1-fixOpex;
+ const int1=(is.interestExp[y]||0)*(1+SCV.intr/100);
+ const preTax=op1-int1;
+ // cash proxy: op result + non-cash addbacks (D&A + SBC) − working-capital drag
+ const nonCash=cf.da[y]+is.sbc[y];
+ const wcDrag=R1*(SCV.wc/100)*0.12; // WC change as fraction of revenue delta proxy
+ const cfoEst=op1+nonCash-wcDrag;
+ const liquidity=bs.cash[y]+((bs.stInv?bs.stInv[y]:0))+((bs.ltInv?bs.ltInv[y]:0));
+ return {R0,R1,gp1,op0,op1,int1,preTax,cfoEst,liquidity,debt:bs.totalDebt[y]};
+}
+RENDER.scenario=()=>{
+ return head('Scenario lab','Stress-tested from the statements — no DCF, no valuation','Three forward scenarios, argued entirely from each company\u2019s own cost structure, leverage and cash generation. Pick a scenario for sensible defaults, then move the sliders. The question is never "what is it worth" — it is "which set of financial statements bends, and which breaks".')
+ +`<div class="scen-tabs" id="scenTabs">${Object.keys(SCEN).map(k=>`<button data-s="${k}" class="${k===SC?'active '+SCEN[k].cls:''}"><div class="st">${SCEN[k].name}</div><div class="sd">${SCEN[k].desc}</div></button>`).join('')}</div>
+ <div class="two" style="align-items:start">
+   <div class="panel pad">
+     <div class="eyebrow">Assumptions</div>
+     ${scenSlider('rev','Revenue change','%',-40,40)}
+     ${scenSlider('margin','Gross-margin change','pts',-10,10)}
+     ${scenSlider('intr','Interest-expense change','%',-50,100)}
+     ${scenSlider('wc','Working-capital intensity','%',-20,30)}
+     <div class="divider"></div>
+     <div class="small muted"><b>Cost-behaviour assumption (disclosed):</b> below-gross costs are split into a revenue-variable share — mostly marketing — and a fixed share, estimated from the FY2025 cost mix (Teladoc ≈ 42% variable, Hims ≈ 60% variable). Interest is applied to reported low-coupon convertible debt. This is a statement-based sensitivity, not a forecast.</div>
+   </div>
+   <div class="panel pad">
+     <div class="eyebrow">Modelled outcome vs FY2025 base</div>
+     <div class="outcome" id="scenOut"></div>
+     <div id="scenVerdict" style="margin-top:16px"></div>
+   </div>
+ </div>`;
+};
+function scenSlider(k,label,unit,mn,mx){
+ return `<div class="slider-row"><div class="sh"><span>${label}</span><b><span id="sv-${k}">${SCV[k]}</span>${unit}</b></div>
+   <input type="range" min="${mn}" max="${mx}" value="${SCV[k]}" data-sc="${k}"></div>`;
+}
+function renderScen(){
+ ['rev','margin','intr','wc'].forEach(k=>document.getElementById('sv-'+k).textContent=(SCV[k]>0?'+':'')+SCV[k]);
+ const cols=['tdoc','hims'].map(co=>{
+   const s=scenCompute(co);const name=co==='tdoc'?'Teladoc':'Hims & Hers';
+   const opDelta=s.op1-s.op0;
+   const solvent=s.cfoEst>0 && s.liquidity> s.debt*0.15;
+   const surv=s.op1>0?['Profitable','var(--pos)','rgba(95,176,140,.14)']:s.cfoEst>0?['Cash-positive','var(--warn)','rgba(201,161,91,.14)']:['Cash burn','var(--neg)','rgba(201,117,111,.14)'];
+   return `<div class="panel ocol" style="box-shadow:inset 0 0 0 1px var(--${co}-line)">
+     <div style="font-family:var(--serif);font-size:17px;color:var(--${co});margin-bottom:8px">${name}</div>
+     <div class="orow"><span>Revenue</span><span class="ov">${fmt(s.R1)}M</span></div>
+     <div class="orow"><span>Gross profit</span><span class="ov">${fmt(s.gp1)}M</span></div>
+     <div class="orow"><span>Operating result</span><span class="ov ${signClass(s.op1)}">${fmt(s.op1)}M</span></div>
+     <div class="orow"><span>Δ vs base op.</span><span class="ov ${signClass(opDelta)}">${(opDelta>0?'+':'−')}$${Math.abs(Math.round(opDelta)).toLocaleString()}M</span></div>
+     <div class="orow"><span>Est. operating cash</span><span class="ov ${signClass(s.cfoEst)}">${fmt(s.cfoEst)}M</span></div>
+     <div class="orow"><span>Liquidity buffer</span><span class="ov">${fmt(s.liquidity)}M</span></div>
+     <div class="survbadge" style="background:${surv[2]};color:${surv[1]}">● ${surv[0]}</div>
+   </div>`;
+ }).join('');
+ document.getElementById('scenOut').innerHTML=cols;
+ // verdict
+ const t=scenCompute('tdoc'),h=scenCompute('hims');
+ let verdict='';
+ if(SC==='down'||SCV.rev<-5){
+   verdict=`<b>Who survives the downturn better?</b> Both hold large liquidity buffers (Teladoc ~$${Math.round(t.liquidity)}M cash, Hims ~$${Math.round(h.liquidity)}M cash and investments) against low-coupon convertible debt, so neither faces a near-term solvency cliff. The difference is operating: Hims enters the shock <b>profitable with a marketing-heavy, flexible cost base</b> it can throttle, so it stays cash-positive; Teladoc enters <b>already loss-making</b>, and a 15% revenue fall deepens operating losses even though non-cash charges and $781M cash keep it liquid. <span class="tag-h">Hims is the more resilient P&L; both are liquid.</span>`;
+ } else if(SC==='up'||SCV.rev>10){
+   verdict=`<b>Who can fund the growth?</b> Hims collects subscription revenue upfront (deferred revenue is a source of cash) and just raised ~$970M, so it can finance working-capital and capacity expansion from CFO plus its war chest — indeed it pre-invested $226M in 2025 for exactly this. Teladoc could fund a surge easily too (asset-light, $781M cash, ~$294M CFO) but lacks the demand momentum to trigger it. <span class="tag-h">Hims is built to capture and fund a growth shock; Teladoc could fund one it is unlikely to receive.</span>`;
+ } else {
+   verdict=`<b>Base case.</b> On current trends, Hims keeps compounding revenue and cash while Teladoc holds roughly flat with steady operating cash flow. In two years the revenue lines cross: the challenger becomes the larger business. Adjust the sliders to stress either company.`;
+ }
+ document.getElementById('scenVerdict').innerHTML=`<div style="border-left:2px solid var(--emerald);padding:12px 16px;background:var(--panel-2);border-radius:0 10px 10px 0;font-size:13px;color:var(--ink-2)">${verdict}</div>`;
+}
+AFTER.scenario=()=>{
+ document.querySelectorAll('#scenTabs button').forEach(b=>b.onclick=()=>{
+   SC=b.dataset.s;const p=SCEN[SC];SCV={rev:p.rev,margin:p.margin,intr:p.intr,wc:p.wc};
+   document.querySelectorAll('#scenTabs button').forEach(x=>{x.className=x.dataset.s===SC?'active '+SCEN[x.dataset.s].cls:'';});
+   document.querySelectorAll('input[data-sc]').forEach(inp=>inp.value=SCV[inp.dataset.sc]);
+   renderScen();
+ });
+ document.querySelectorAll('input[data-sc]').forEach(inp=>inp.oninput=()=>{SCV[inp.dataset.sc]=+inp.value;renderScen();});
+ renderScen();
+};
+
+/* =================== 11 · PREDICTIVE =================== */
+RENDER.predictive=()=>{
+ return head('Predictive insights','A disciplined extrapolation — clearly labelled as such','No machine learning, no invented forecasts. This is a transparent trend extrapolation of the five-year revenue series, with explicit assumptions and honest confidence bands. It shows the direction the statements imply, not a promise.')
+ +`<div class="two" style="align-items:start;margin-bottom:16px">
+   <div class="panel pad"><div class="eyebrow">Revenue trend extrapolation · 2026–2027 (illustrative)</div>
+     <div style="height:290px;margin-top:12px"><canvas id="predChart"></canvas></div>
+     <p class="small muted" style="margin-top:10px">Solid = reported. Dashed = extrapolated on decelerating trend. Bands widen to reflect uncertainty — Hims\u2019 range is deliberately wide given GLP-1 and regulatory swing factors.</p>
+   </div>
+   <div class="panel pad"><div class="eyebrow">Projected intelligence score &amp; rating</div>
+     <div style="margin-top:14px">${predRow('Teladoc','tdoc',overallStatic('tdoc'),'B','Adequate','Stable','Flat revenue, steady cash, no new impairment assumed. Score holds if execution steadies.')}
+     ${predRow('Hims & Hers','hims',overallStatic('hims'),'B','Adequate','Improving','Continued growth and margin lifts the strength score; persistent high market sensitivity caps the gain.')}</div>
+     <div class="divider"></div>
+     <div class="mono" style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-4);margin-bottom:8px">Key assumptions &amp; uncertainty</div>
+     <ul class="small muted" style="list-style:none">
+       <li style="padding:3px 0 3px 14px;position:relative"><span style="position:absolute;left:0">—</span>Hims growth decelerates from 59% toward ~35–40% as the base enlarges.</li>
+       <li style="padding:3px 0 3px 14px;position:relative"><span style="position:absolute;left:0">—</span>Teladoc revenue stays within a low-single-digit band of 2025.</li>
+       <li style="padding:3px 0 3px 14px;position:relative"><span style="position:absolute;left:0">—</span>No new large goodwill impairment or regulatory shock is modelled.</li>
+       <li style="padding:3px 0 3px 14px;position:relative"><span style="position:absolute;left:0">—</span>Confidence is <b>moderate</b> for Teladoc (stable) and <b>low-to-moderate</b> for Hims (event-sensitive).</li>
+     </ul>
+   </div>
+ </div>
+ <div class="panel pad"><div class="src"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span>Extrapolation is illustrative and derived only from the reported five-year series and stated assumptions. It is not a valuation, not guidance, and not a recommendation to trade. Actual results will differ.</span></div></div>`;
+};
+function overallStatic(co){return overall(co);}
+function predRow(name,co,score,rt,rl,dir,note){
+ const dircol=dir==='Improving'?'var(--pos)':dir==='Stable'?'var(--ink-3)':'var(--neg)';
+ return `<div style="padding:12px 0;border-bottom:1px solid var(--line-soft)">
+   <div style="display:flex;justify-content:space-between;align-items:baseline">
+     <div style="font-family:var(--serif);font-size:16px;color:var(--${co})">${name}</div>
+     <div style="text-align:right"><span class="mono" style="font-size:22px">${score}</span> <span class="small muted">${rt} · ${rl}</span>
+       <div class="mono small" style="color:${dircol}">▸ ${dir}</div></div></div>
+   <div class="small muted" style="margin-top:4px">${note}</div></div>`;
+}
+AFTER.predictive=()=>{
+ chartTheme();
+ const yrsP=[...YRS,2026,2027];
+ const tRep=[...D.tdoc.is.revenue,null,null];
+ const hRep=[...D.hims.is.revenue,null,null];
+ const t25=D.tdoc.is.revenue[4],h25=D.hims.is.revenue[4];
+ const tProj=[null,null,null,null,t25,Math.round(t25*0.995),Math.round(t25*0.99)];
+ const hProj=[null,null,null,null,h25,Math.round(h25*1.38),Math.round(h25*1.30*1.38)];
+ const hHi=[null,null,null,null,h25,Math.round(h25*1.5),Math.round(h25*1.5*1.4)];
+ const hLo=[null,null,null,null,h25,Math.round(h25*1.25),Math.round(h25*1.25*1.2)];
+ reg(new Chart(document.getElementById('predChart'),{type:'line',data:{labels:yrsP,datasets:[
+   lineDS('Teladoc reported',tRep,TC()),
+   {...lineDS('Teladoc proj',tProj,TC()),borderDash:[5,4],pointRadius:0},
+   lineDS('Hims reported',hRep,HC()),
+   {...lineDS('Hims proj',hProj,HC()),borderDash:[5,4],pointRadius:0},
+   {label:'Hims high',data:hHi,borderColor:'transparent',backgroundColor:'rgba(95,176,140,.10)',fill:'+1',pointRadius:0},
+   {label:'Hims low',data:hLo,borderColor:'transparent',pointRadius:0}
+ ]},options:gridOpt({scales:{y:{grid:{color:css('--line-soft')},ticks:{callback:v=>'$'+(v/1000).toFixed(1)+'B'}}}})}));
+};
+
+/* =================== 12 · STRATEGIC =================== */
+const SWOT={
+ tdoc:{s:['Scale: ~$2.5B revenue, global reach','Durable positive operating cash flow','Diversified — Integrated Care + BetterHelp','Sticky, contracted enterprise revenue'],
+   w:['Structurally unprofitable on a reported basis','~$14B of value destroyed via Livongo','Revenue growth turned negative','BetterHelp segment in decline'],
+   o:['Chronic-care + GLP-1 management at scale','AI-driven efficiency and clinical tooling','International expansion','Value / turnaround re-rating'],
+   t:['Reimbursement and benefit-design pressure','Amazon and retail-clinic competition','Prescribing-rule uncertainty','Further impairment risk']},
+ hims:{s:['~59% revenue growth; nine-fold in five years','Profitable with ~24% ROE','Owned pharmacy + personalisation moat','Predominantly cash-pay, insulated from payers'],
+   w:['Fresh ~$970M debt; D/E jumped to ~2.1×','FCF compressed by heavy capex build','GLP-1 revenue concentration','Gross margin eroding as mix shifts'],
+   o:['Branded GLP-1s via renewed Novo relationship','European expansion (Zava)','Longevity and new specialties','Cross-sell across a large subscriber base'],
+   t:['Regulatory whiplash on compounding','Partner dependence (Novo on-off, patent suit)','High short interest and valuation risk','Consumer discretionary spending cycles']}
+};
+let SWOTCO='hims';
+RENDER.strategic=()=>{
+ return head('Strategic insights','Strengths, risks and what to watch','The financial arc, translated into strategy. A SWOT for each company, then the two watchlists that matter — what management must execute, and what investors should monitor.')
+ +`<div class="toolbar"><span class="lbl">Company</span>
+   <div class="seg" id="swotSeg"><button data-c="tdoc" class="${SWOTCO==='tdoc'?'active':''}">Teladoc</button><button data-c="hims" class="${SWOTCO==='hims'?'active':''}">Hims &amp; Hers</button></div></div>
+ <div id="swotBody" style="margin-bottom:16px"></div>
+ <div class="two">
+   <div class="panel pad"><div class="eyebrow">Management watchlist</div>
+     ${watch([['Teladoc','Stabilise BetterHelp; convert AI and chronic-care into growth; protect cash while the core re-accelerates.'],['Hims','Digest the debt and capex build; re-establish the Novo relationship on durable terms; defend gross margin as the mix shifts.']])}</div>
+   <div class="panel pad"><div class="eyebrow">Investor watchlist</div>
+     ${watch([['Teladoc','Revenue inflection back to growth; any new impairment; free-cash-flow durability; leverage after the 2025 refinancing.'],['Hims','GLP-1 / regulatory headlines; subscriber retention post-transition; FCF recovery as capex normalises; margin trajectory.']])}</div>
+ </div>`;
+};
+function watch(rows){return rows.map(r=>`<div style="padding:12px 0;border-bottom:1px solid var(--line-soft)">
+   <div class="mono" style="font-size:11px;color:var(--${r[0]==='Teladoc'?'tdoc':'hims'})">${r[0]}</div>
+   <div class="small" style="color:var(--ink-2);margin-top:3px">${r[1]}</div></div>`).join('');}
+function buildSwot(){
+ const q=SWOT[SWOTCO];
+ document.getElementById('swotBody').innerHTML=`<div class="swot">
+   <div class="q s"><h5>Strengths</h5><ul>${q.s.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+   <div class="q w"><h5>Weaknesses</h5><ul>${q.w.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+   <div class="q o"><h5>Opportunities</h5><ul>${q.o.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+   <div class="q tt"><h5>Threats</h5><ul>${q.t.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`;
+}
+AFTER.strategic=()=>{
+ document.querySelectorAll('#swotSeg button').forEach(b=>b.onclick=()=>{SWOTCO=b.dataset.c;
+   document.querySelectorAll('#swotSeg button').forEach(x=>x.classList.toggle('active',x.dataset.c===SWOTCO));buildSwot();});
+ buildSwot();
+};
+
+/* =================== 13 · DECISION CENTRE =================== */
+RENDER.decision=()=>{
+ return head('Decision centre','Two questions, deliberately separated','The sophistication of this comparison lives in refusing to collapse two different questions into one. "Stronger today" and "better bet for five years" have different answers — and that disagreement is the finding, not a contradiction.')
+ +`<div class="two" style="margin-bottom:16px">
+   <div class="panel pad" style="box-shadow:inset 0 0 0 1px var(--line)">
+     <div class="eyebrow">Question 1 · Stronger business today?</div>
+     <div style="font-family:var(--serif);font-size:22px;margin:8px 0">A genuine split decision</div>
+     <p class="small" style="color:var(--ink-2)">On a four-family scorecard it is close. Teladoc wins <b>liquidity</b> (current ratio 2.8× vs 1.9×) and <b>solvency</b> (liabilities 52% of assets vs 75%; it de-levered as Hims levered up). Hims wins <b>profitability</b> (+5.5% net margin and 24% ROE vs losses) and <b>efficiency</b> (faster growth and asset turnover). On <b>cash flow</b> they are near parity — Teladoc generates more free cash, Hims grows its operating cash faster. Teladoc is also still the larger business by revenue. Verdict: <span class="tag-t">Teladoc holds legitimate claims on scale and balance-sheet resilience</span>, but <span class="tag-h">Hims is stronger on the fundamentals that compound.</span></p>
+   </div>
+   <div class="panel pad" style="box-shadow:inset 0 0 0 1px var(--hims-line)">
+     <div class="eyebrow">Question 2 · Better five-year trajectory?</div>
+     <div style="font-family:var(--serif);font-size:22px;margin:8px 0" class="tag-h">Hims &amp; Hers — unambiguously</div>
+     <p class="small" style="color:var(--ink-2)">Every trend vector points the right way for Hims: revenue up nine-fold, operating margin from −42% to +5%, operating cash flow from −$34M to +$300M, losses to sustained profit. Teladoc\u2019s vectors point the wrong way: flat-to-declining revenue, serial impairments erasing the Livongo era, a shrinking BetterHelp. The larger, more "solid" company today is the one stagnating; the challenger is the one improving.</p>
+   </div>
+ </div>
+ <div class="panel pad" style="margin-bottom:16px">
+   <div class="eyebrow">Decision tree · does the verdict survive the scenarios?</div>
+   <div class="dtree" style="margin-top:18px;text-align:center">
+     <div class="dnode"><div class="dq">Who would you back for the next five years?</div></div>
+     <div style="color:var(--ink-4);margin:12px 0">↓ tested against each scenario ↓</div>
+     <div class="three" style="text-align:left">
+       ${dLeaf('Base case','h','Hims','Revenue lines cross within ~2 years; the challenger becomes the larger, more profitable business.')}
+       ${dLeaf('Downturn −15%','h','Hims (both liquid)','Both survive on cash; Hims\u2019 profitable, flexible cost base bends less than Teladoc\u2019s loss-making one.')}
+       ${dLeaf('Growth shock +25%','h','Hims','Subscription cash dynamics and a fresh war chest fund the surge; Teladoc could fund growth it is unlikely to receive.')}
+     </div>
+     <div style="margin-top:16px" class="dnode" ><div class="dq">Verdict holds across all three scenarios → <span class="tag-h">Hims &amp; Hers</span></div></div>
+   </div>
+ </div>
+ <div class="panel pad" style="text-align:center;background:linear-gradient(var(--hims-soft),transparent)">
+   <div class="eyebrow">Final recommendation</div>
+   <div style="font-family:var(--serif);font-size:26px;margin:10px 0;max-width:60ch;margin-inline:auto">Respect Teladoc\u2019s balance sheet and cash. Bet on Hims\u2019 trajectory.</div>
+   <p class="small" style="color:var(--ink-2);max-width:74ch;margin:0 auto">The stronger business <em>today</em> is arguable; the better business <em>tomorrow</em> is not. For a five-year horizon, back the improving challenger — while watching the two risks that could break the thesis: a regulatory reversal on GLP-1 / compounding, and the debt and capex Hims took on in 2025. If those are managed, the crossover completes; if they are not, Teladoc\u2019s durability is the hedge.</p>
+ </div>`;
+};
+function dLeaf(scen,co,answer,note){
+ return `<div class="panel dleaf ${co}"><div class="dl">${scen}</div><div class="da tag-${co}">${answer}</div><div class="small muted" style="margin-top:6px">${note}</div></div>`;
+}
+
+/* =================== BOOT =================== */
+function countUp(){
+ document.querySelectorAll('[data-count]').forEach(el=>{
+   const target=parseFloat(el.dataset.count),dec=(el.dataset.count.split('.')[1]||'').length;
+   let start=null,dur=1100;
+   function step(ts){if(!start)start=ts;const p=Math.min((ts-start)/dur,1);
+     const e=1-Math.pow(1-p,3);el.textContent=(target*e).toFixed(dec);
+     if(p<1)requestAnimationFrame(step);else el.textContent=target.toFixed(dec);}
+   requestAnimationFrame(step);
+ });
+}
+function renderFooter(){
+ document.getElementById('foot').innerHTML=`
+   <b>Vitals Intelligence Platform</b> — an individual Financial Statement Analysis of Teladoc Health (NYSE: TDOC) and Hims &amp; Hers Health (NYSE: HIMS).<br>
+   Primary sources: company Form 10-K and 10-Q filings via SEC EDGAR; FY2025 figures reconciled to the latest annual filings. Statement figures standardised via StockAnalysis.com (data provider: Fiscal.ai). Market-sensitivity events cited to named public sources (Novo Nordisk, FDA, and reputable trade press).<br>
+   Ratio, health, durability and intelligence scores are analytical constructs computed from the reported figures; weightings are disclosed modelling choices. Nothing here is investment advice. Where data is not comparably disclosed it is shown as "Not Available".<br>
+   Figures in US$ millions unless noted · fiscal years ending 31 December · prepared July 2026.`;
+}
+function initTheme(){
+ document.getElementById('themeBtn').onclick=()=>{
+   const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';
+   go(CURRENT); // re-render to recolour charts
+ };
+ document.getElementById('printBtn').onclick=()=>window.print();
+}
+buildNav();initTheme();renderFooter();go('home');
+
+</script>
+</body>
+</html>
